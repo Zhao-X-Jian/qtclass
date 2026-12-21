@@ -1,4 +1,4 @@
-/// 班级状态动作 — cohort 正本在 provider 侧车 `learn/cohorts.json`（`GET /cohorts`），
+/// 班级状态动作 — cohort 正本在学习云 `Class`（`GET /cohorts` 原样下发），
 /// studio 是它的编辑面，写回走 `PUT /admin/cohorts/{id}`。
 ///
 /// 三态与 provider `status` 对齐：招生中 → 进行中 → 已结课，**只进不退、逐级迁移**；

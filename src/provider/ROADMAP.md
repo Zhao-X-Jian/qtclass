@@ -1,6 +1,6 @@
 # ROADMAP — qtclass-provider
 
-数据面，应用侧集成层：下游 Studio / Lite / Site；上游 **qtcloud-course**（课程/课时内容实体；唯一事实源在课程云 OSS，经课程云 API 提供）、**qtcloud-crowd**（众包任务定义；唯一事实源在众包云）与 **qtcloud-auth**（身份）；应用侧只留展示侧车、班级与报名，落在 OSS 桶 `qtclass-provider`。
+数据面，应用集成层：下游 Studio / Lite / Site；上游 **qtcloud-course**（课程 / 课时 / 示例，含展示与编排投影；唯一事实源在课程云 OSS，经课程云 API 提供）、**qtcloud-learn**（班级含展示投影与报名）、**qtcloud-crowd**（众包任务定义）与 **qtcloud-auth**（身份）。**qtclass 只做多云聚合，不自持内容、不设侧车**。
 
 **v0.1 里的角色 = 契约的落笔处之一，但接口不超前。** 模型未定不浇筑——本阶段只做两件事：把任务链路的模型定义收敛进一版契约，保持既有骨架运行。契约定型后，下方任务链路照契约施工。
 
@@ -11,7 +11,7 @@
 - [ ] **任务书与任务实例分离**：任务书仓内版本化（修订 = 分叉、合稿 = 裁决），实例 = 派发记录——修订不改实例、回灌不丢轨迹。这是模板 / 实例第一刀在本仓的落点
 - [ ] **状态表即流程定义**：五状态迁移逐个接口守卫，不允许绕过
 - [ ] **criterion 挂载**：每任务一条判定；判定与反馈是实例侧事件，挂实例不挂任务书
-- [x] **内容源与事实源定形**：内容实体归课程云，班级核心字段与报名归学习云 `qtcloud-learn`，qtclass 桶只留展示侧车；旧本地报名存储已清理
+- [x] **内容源与事实源定形**：内容实体与示例归课程云，班级（含展示投影）与报名归学习云 `qtcloud-learn`，任务定义归众包云；qtclass 无自有存储（侧车已彻底移除）
 - [ ] **真实业务约束进契约**：任务关联订单来源；交付前经不同机器 / 系统验证；报名为周期性意愿确认；记录行动与其效果的对应关系
 
 ## 契约后：任务链路照契约施工
@@ -93,6 +93,7 @@
 
 当前已发布 `provider/v0.5.0-alpha.3`（alpha.1 移除任务侧车与回退路径；alpha.3 接入 quanttide-core 核心框架：httpx / config / server）。
 
+- [x] 彻底移除侧车（2026-12-21）：删除 OSS 侧车读写与 `QTCLASS_CONTENT_BUCKET` / `QTCLASS_OSS_ENDPOINT` / `QTCLASS_STORE_*`、terraform 侧车桶与 RAM 策略、仓内内容同步快照；示例归课程云 `Course.examples`，班级展示投影归学习云 `Class`；qtclass 不再有自有存储
 - [x] 下线任务侧车 `crowd/tasks.json` 与回退路径：OSS 对象备份后删除、仓库快照删除、`Source` 移除 `tasks` 键；众包不可用时 `/tasks` 与 `/content` 回 503
 - [ ] 统一 `AuthMiddleware`：既有非只读接口从「逐次回查身份云 `/userinfo`」切换为本地 RS256 验签 + `sub` 注入 context；令牌撤销、过期、错误码与 502 口径同步调整
 - [ ] 既有 `/me`、`/enroll`、`/enrollments`、`/admin/enrollments`、`/admin/cohorts/{id}` 统一接入新鉴权中间件，客户端需重新联调
@@ -107,11 +108,12 @@
 
 ## 云回归（回灌）
 
-- **已回归（2026-12-15）**：课程内容实体（Course / Lesson / Scene / Criterion）以课程云 OSS 为唯一事实源，由 qtcloud-course API 提供给本服务（qtclass 不直读课程云桶）；qtclass 桶只留应用侧侧车（展示元数据、课时展示投影、示例）、班级、报名与任务。旧课程内容副本已从桶清理。回归缝 = 客户端契约不变，应用侧零改动（`provider/v0.3.0` + `lite/v0.5.9` + `studio/v0.2.4` 同批上线）。
-- **待回归**：学习云按新设计接入——学习云管理**班级**与**学习成果**（学员作品，参考 lite.learn.cloud.quanttide.com），旧的 `Learner × Criterion → Completion` 记账模型废止；qtclass 经 `<API_BASE>/qtcloud-learn` 聚合班级与成果，侧车 `learn/cohorts.json` 与报名降为招生/展示投影。
-- **已回归（2026-12-19）**：任务模型对齐 qtclass 契约——qtcloud-crowd provider 改用 `slug/title/description/detail` 任务书契形，qtclass-provider 以众包 `published` 任务为唯一来源（侧车副本与兜底已移除，0.5.0-alpha.1）。
+- **已回归（2026-12-15）**：课程内容实体（Course / Lesson / Scene / Criterion）以课程云 OSS 为唯一事实源，由 qtcloud-course API 提供给本服务（qtclass 不直读课程云桶）；回归缝 = 客户端契约不变，应用侧零改动（`provider/v0.3.0` + `lite/v0.5.9` + `studio/v0.2.4` 同批上线）。
+- **待回归**：学习云按新设计接入——学习云管理**班级**与**学习成果**（学员作品，参考 lite.learn.cloud.quanttide.com），旧的 `Learner × Criterion → Completion` 记账模型废止；qtclass 经 `<API_BASE>/qtcloud-learn` 聚合班级与成果。
+- **已回归（2026-12-19）**：任务模型对齐 qtclass 契约——qtcloud-crowd provider 改用 `slug/title/description/detail` 任务书契形，qtclass-provider 以众包 `published` 任务为唯一来源（副本与兜底已移除，0.5.0-alpha.1）。
+- **已清理（2026-12-21）**：qtclass 侧车彻底退役（原 OSS 桶 `qtclass-provider` 的 `course/examples.json`、`learn/cohorts.json`）——示例归课程云 `Course.examples`，班级展示投影（`signup` / `note` / `sections`）归学习云 `Class`，qtclass 无自有存储。
 - **待回归（续）**：实践交付提交/验收写回与学员进度归学习云。
-- **缓存纪律**：qtclass 侧文件是展示投影与应用数据，不是课程内容事实源，可重建；改内容与上架状态（`Course.online` / `Lesson.status`）走课程云（API / 存储），改展示侧车才动 qtclass 桶。
+- **禁令**：禁止侧车、禁止上游副本、禁止 `go:embed` 内嵌内容（见 `AGENTS.md`）；改内容与上架状态走课程云写入面，改班级与展示投影走学习云写入面。
 - 学习云起步路径（回归后）：整合内容生产工具链 → HTML 教学原型试效果 → 蓝图试效果 → 基础数据就绪后链路跑通
 
 ## 远期

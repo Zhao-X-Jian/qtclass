@@ -1,5 +1,5 @@
 // 课堂内容聚合载荷：provider 一次下发全量，带版本号。
-// 载荷里混有课程云实体投影、学习云快照（cohorts / taskProgress）与众包/课堂侧数据；
+// 载荷里混有课程云实体与示例（课程 / 课时 / 示例）、学习云数据（班级 / 任务进度）与众包任务书；
 // 类型只描述课堂 Lite 消费的形状，不改变各数据域的归属。
 import type { Course } from './course'
 import type { Cohort } from './cohort'
@@ -10,12 +10,13 @@ import type { Task, TaskProgress } from './task'
 export interface Content {
   version: number
   courses: Course[]
-  /** 学习云班级快照 */
+  /** 学习云班级 */
   cohorts: Cohort[]
+  /** 课程云课程实体上的示例 */
   examples: Example[]
   lessons: Lesson[]
   tasks: Task[]
-  /** 学习云任务进度快照 */
+  /** 学习云任务进度 */
   taskProgress: TaskProgress[]
 }
 

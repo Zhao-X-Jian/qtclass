@@ -1,7 +1,6 @@
 package content
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -12,121 +11,67 @@ import (
 	"github.com/quanttide/qtclass-provider/internal/learn"
 )
 
-var cohortCoreKeys = map[string]bool{
-	"id":         true,
-	"course":     true,
-	"name":       true,
-	"status":     true,
-	"start":      true,
-	"quota":      true,
-	"window":     true,
-	"apply":      true,
-	"created_at": true,
-	"updated_at": true,
+// CohortPatch 是班级局部更新载荷：nil 表示不改该字段；
+// 可选字段（start / quota / window / apply）传空串表示清空。
+type CohortPatch struct {
+	Course *string `json:"course"`
+	Name   *string `json:"name"`
+	Status *string `json:"status"`
+	Start  *string `json:"start"`
+	Quota  *string `json:"quota"`
+	Window *string `json:"window"`
+	Apply  *string `json:"apply"`
 }
 
-// CloudCohortUpdater 是学习云驱动的班级写回面；aggregate 在配置了学习云时实现。
-type CloudCohortUpdater interface {
-	UpdateCohortFromCloud(ctx context.Context, id string, patch CohortPatch, authorization string) (map[string]any, error)
+var (
+	// ErrCohortNotFound 班不在学习云班级表里（handler 回 404）。
+	ErrCohortNotFound = errors.New("cohort not found")
+	// ErrInvalidStatus 状态不在 recruiting / running / closed 三值内（handler 回 400）。
+	ErrInvalidStatus = errors.New("invalid status")
+	// ErrInvalidPatch 必填字段传空等非法载荷（handler 回 400）。
+	ErrInvalidPatch = errors.New("invalid body")
+	// ErrCohortSave 学习云写回失败（handler 回 500，不把写失败伪装成成功）。
+	ErrCohortSave = errors.New("cohort not saved")
+)
+
+// CohortTransitionError 状态迁移非法（回退或跳级）；From 是学习云当前状态。
+type CohortTransitionError struct {
+	From string
+	To   string
 }
 
-func cohortCoreFields(c learn.Class) map[string]any {
-	m := map[string]any{
-		"id":     c.ID,
-		"course": c.Course,
-		"name":   c.Name,
-		"status": c.Status,
-	}
-	if c.Start != "" {
-		m["start"] = c.Start
-	}
-	if c.Quota != "" {
-		m["quota"] = c.Quota
-	}
-	if c.Window != "" {
-		m["window"] = c.Window
-	}
-	if c.Apply != "" {
-		m["apply"] = c.Apply
-	}
-	if c.CreatedAt != "" {
-		m["created_at"] = c.CreatedAt
-	}
-	if c.UpdatedAt != "" {
-		m["updated_at"] = c.UpdatedAt
-	}
-	return m
+func (e *CohortTransitionError) Error() string {
+	return fmt.Sprintf("invalid status transition: %s -> %s", e.From, e.To)
 }
 
-// mergeCohorts 把学习云 Class 核心字段与侧车展示投影（signup / note / sections 等）按 id 合并。
-// 输出顺序沿用侧车顺序，学习云新增而侧车没有的班级追加在后面。
-func mergeCohorts(classes []learn.Class, sidecarRaw []byte) ([]byte, error) {
-	var sidecarRows []map[string]any
-	dec := json.NewDecoder(bytes.NewReader(sidecarRaw))
-	dec.UseNumber()
-	if err := dec.Decode(&sidecarRows); err != nil {
-		return nil, fmt.Errorf("content: 解析班级表: %w", err)
-	}
-	byID := make(map[string]learn.Class, len(classes))
-	for _, c := range classes {
-		byID[c.ID] = c
-	}
-	out := make([]map[string]any, 0, len(classes))
-	seen := make(map[string]bool, len(classes))
-	for _, row := range sidecarRows {
-		id, _ := row["id"].(string)
-		class, ok := byID[id]
-		if !ok {
-			continue
-		}
-		merged := map[string]any{}
-		for k, v := range row {
-			if !cohortCoreKeys[k] {
-				merged[k] = v
-			}
-		}
-		for k, v := range cohortCoreFields(class) {
-			merged[k] = v
-		}
-		out = append(out, merged)
-		seen[id] = true
-	}
-	for _, class := range classes {
-		if !seen[class.ID] {
-			out = append(out, cohortCoreFields(class))
-		}
-	}
-	return json.Marshal(out)
-}
-
+// cohortsPayload 原样下发学习云班级：核心字段与展示投影（signup / note / sections）都以学习云 Class 为准。
 func (a *aggregate) cohortsPayload() ([]byte, error) {
 	if a.learning == nil {
-		return a.read("cohorts")
+		return nil, fmt.Errorf("content: 学习云未配置")
 	}
 	classes, err := a.learning.ListClasses(context.Background())
 	if err != nil {
 		return nil, err
 	}
-	raw, err := a.read("cohorts")
-	if err != nil {
-		return nil, err
+	if classes == nil {
+		classes = []learn.Class{}
 	}
-	return mergeCohorts(classes, raw)
+	return json.Marshal(classes)
 }
 
-// UpdateCohortFromCloud 管理员局部更新学习云班级，并合并侧车展示字段作为响应。
-func (a *aggregate) UpdateCohortFromCloud(ctx context.Context, id string, patch CohortPatch, authorization string) (map[string]any, error) {
+// UpdateCohort 管理员局部更新学习云班级；状态三态只进不退、逐级迁移由学习云守卫。
+func (a *aggregate) UpdateCohort(ctx context.Context, id string, patch CohortPatch, authorization string) (learn.Class, error) {
 	if strings.TrimSpace(id) == "" {
-		return nil, ErrCohortNotFound
+		return learn.Class{}, ErrCohortNotFound
 	}
 	if patch.Course != nil && strings.TrimSpace(*patch.Course) == "" {
-		return nil, ErrInvalidPatch
+		return learn.Class{}, ErrInvalidPatch
 	}
 	if patch.Name != nil && strings.TrimSpace(*patch.Name) == "" {
-		return nil, ErrInvalidPatch
+		return learn.Class{}, ErrInvalidPatch
 	}
 	if a.learning == nil {
-		return a.UpdateCohort(id, patch)
+		return learn.Class{}, fmt.Errorf("content: 学习云未配置")
 	}
 	updated, err := a.learning.UpdateClass(ctx, id, learn.ClassPatch{
 		Course: patch.Course,
@@ -138,27 +83,9 @@ func (a *aggregate) UpdateCohortFromCloud(ctx context.Context, id string, patch 
 		Apply:  patch.Apply,
 	}, authorization)
 	if err != nil {
-		return nil, mapLearnError(err, patch.Status)
+		return learn.Class{}, mapLearnError(err, patch.Status)
 	}
-	merged := cohortCoreFields(updated)
-	if raw, err := a.read("cohorts"); err == nil {
-		var rows []map[string]any
-		dec := json.NewDecoder(bytes.NewReader(raw))
-		dec.UseNumber()
-		if dec.Decode(&rows) == nil {
-			for _, row := range rows {
-				if rid, _ := row["id"].(string); rid == id {
-					for k, v := range row {
-						if !cohortCoreKeys[k] {
-							merged[k] = v
-						}
-					}
-					break
-				}
-			}
-		}
-	}
-	return merged, nil
+	return updated, nil
 }
 
 func mapLearnError(err error, requestedStatus *string) error {

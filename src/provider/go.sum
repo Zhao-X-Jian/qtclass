@@ -1,14 +1,6 @@
-github.com/aliyun/aliyun-oss-go-sdk v2.2.9+incompatible h1:Sg/2xHwDrioHpxTN6WMiwbXTpUEinBpHsN7mG21Rc2k=
-github.com/aliyun/aliyun-oss-go-sdk v2.2.9+incompatible/go.mod h1:T/Aws4fEfogEE9v+HPhhw+CntffsBHJ8nXQCwKr0/g8=
-github.com/aliyun/aliyun-oss-go-sdk v3.0.2+incompatible h1:8psS8a+wKfiLt1iVDX79F7Y6wUM49Lcha2FMXt4UM8g=
-github.com/aliyun/aliyun-oss-go-sdk v3.0.2+incompatible/go.mod h1:T/Aws4fEfogEE9v+HPhhw+CntffsBHJ8nXQCwKr0/g8=
 github.com/quanttide/quanttide-auth-toolkit/packages/go v0.1.1 h1:j3SLuNBGxt3uMA/fNtYW6jeET+wm1APNRaYM2IdZ4Ug=
 github.com/quanttide/quanttide-auth-toolkit/packages/go v0.1.1/go.mod h1:ioPOUy4f4xQoQGHpeb77ptIEwkDTa4l9lRsXYeaudPU=
-github.com/quanttide/quanttide-core-toolkit/packages/go v0.1.0-alpha.1 h1:CEuJIjvg09Vuz/4zdZX8prbWons03sow8qz7MedPx00=
-github.com/quanttide/quanttide-core-toolkit/packages/go v0.1.0-alpha.1/go.mod h1:JNGjZ+1VcYo/7mjCt8YdLJZnpqMG/0a5/QFTqqbEvyg=
 github.com/quanttide/quanttide-core-toolkit/packages/go v0.1.0-alpha.4 h1:jvzy2pHWPFqV7On6PzwiksUntg/dIl8EIysoKYTHOWA=
 github.com/quanttide/quanttide-core-toolkit/packages/go v0.1.0-alpha.4/go.mod h1:JNGjZ+1VcYo/7mjCt8YdLJZnpqMG/0a5/QFTqqbEvyg=
 github.com/quanttide/quanttide-course-toolkit/packages/go v0.1.0 h1:x+a6yxZncXXFxHgwqdFWviaWxU1dfqF8ULwyasgqY2A=
 github.com/quanttide/quanttide-course-toolkit/packages/go v0.1.0/go.mod h1:CLGxOmp507k2uaJbznDGkSPZcbpPNi56KR3+C8zACJ0=
-golang.org/x/time v0.16.0 h1:vMb6ptszcQMkcwiRTAuNNU50gom6++Q/6gY2hDM6VDE=
-golang.org/x/time v0.16.0/go.mod h1:rVKOqvZeKvrDKTQiAHJ7wmwP0RzleSphoEA9RcdLA0s=

@@ -12,8 +12,8 @@ import (
 	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/httpx"
 )
 
-// CohortHandler 班级写回：更新与状态迁移落学习云 Class，响应合并侧车展示字段。
-// 写操作需身份云 role=admin；状态三态只进不退、逐级迁移由服务端守卫。
+// CohortHandler 班级写回：更新与状态迁移落学习云 Class，响应即学习云班级实体。
+// 写操作需身份云 role=admin；状态三态只进不退、逐级迁移由学习云守卫。
 type CohortHandler struct {
 	Auth    *identity.Client
 	Content content.Source
@@ -24,7 +24,7 @@ func NewCohortHandler(auth *identity.Client, src content.Source) *CohortHandler 
 }
 
 // Update PUT /admin/cohorts/{id}：局部更新一个班级。
-// body 里出现的字段才改，其余（signup / note / sections 等）原样保留。
+// body 里出现的字段才改，其余字段由学习云原样保留。
 func (h *CohortHandler) Update(w http.ResponseWriter, r *http.Request) {
 	user, err := h.Auth.UserInfo(r.Context(), r.Header.Get("Authorization"))
 	if err != nil {
@@ -50,12 +50,7 @@ func (h *CohortHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var updated map[string]any
-	if updater, ok := h.Content.(content.CloudCohortUpdater); ok {
-		updated, err = updater.UpdateCohortFromCloud(r.Context(), id, patch, r.Header.Get("Authorization"))
-	} else {
-		updated, err = h.Content.UpdateCohort(id, patch)
-	}
+	updated, err := h.Content.UpdateCohort(r.Context(), id, patch, r.Header.Get("Authorization"))
 	if err != nil {
 		var transitionErr *content.CohortTransitionError
 		switch {

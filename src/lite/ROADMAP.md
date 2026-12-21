@@ -7,8 +7,8 @@
 ## 优先（未完成，2026-12-09）
 
 - [ ] **班委回馈待收**：潘梦媛 12-09 13:06 认领「试了之后反馈」未回；回来的问题按「账号系统接入后的状态类」归并处理，不逐条立项
-- [ ] **真账号线上点一次报名**：OSS `learn/enrollments/` 至今 0 条对象——写路径（provider 落 OSS）只被单测与本地 e2e 验过，没有真实账号在 lite.class 点过报名；这条落了，报名链路才算闭环
-- [ ] **内容图片资产跟数据走**：课时 `hello-world` 的 `game-preview.png`（348 KB）还住本仓 `public/lessons/`，内容数据体已出仓在 OSS、JSON 引用 `/lessons/hello-world/game-preview.png`——图搬 OSS 还是留仓，归属定后执行
+- [ ] **真账号线上点一次报名**：报名已切学习云（provider `POST /enroll` 代理学习云 Enrollment）——仍需真实账号在 lite.class 点一次，报名链路才算闭环
+- [ ] **内容图片资产跟数据走**：课时 `hello-world` 的 `game-preview.png`（348 KB）还住本仓 `public/lessons/`，课程数据在课程云实体、JSON 引用 `/lessons/hello-world/game-preview.png`——图跟课程内容资产走课程云还是留仓，归属定后执行
 
 ## 课堂消费与实践领券（v0.6 线，规划中）
 
@@ -28,7 +28,7 @@
 
 - [x] provider 内容端点：五类数据一次下发，`version` 闸门
 - [x] 壳化：内容服务 + ContentGate（骨架/失败重试）+ 未知块降级；测试夹具用合成数据（`tests/fixtures/sample-content/`），验「provider 数据形状 → lite 渲染」整条链路
-- [ ] 写侧（MCP 改内容的真正前置）：provider 自带存储 + 写端点 + 鉴权与审计 + 缓存失效——排在 provider ROADMAP v0.1 之后，谁有权改内容待定
+- [ ] 写侧（改内容的真正前置）：课程云 / 众包云写入端点 + 鉴权与审计 + 缓存失效——排在 provider ROADMAP v0.1 之后，谁有权改内容待定
 - [ ] 内容端点缓存：网关/CDN 长 TTL（内容低频变），手工配置并记录
 
 ## 货架回填

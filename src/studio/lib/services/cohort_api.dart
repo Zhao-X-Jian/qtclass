@@ -9,8 +9,8 @@ import 'provider_config.dart';
 /// 班级数据源：读 `GET /cohorts`（公开），写 `PUT /admin/cohorts/{id}`（管理员）。
 ///
 /// 写回只发送可编辑字段（状态与开班/限额/窗口/条件），班级的其余字段
-/// （signup / note / sections 等）由 provider 在侧车里原样保留。
-/// 状态三态只进不退、逐级迁移的最终守卫在 provider，客户端只给相邻下一步。
+/// （signup / note / sections 等）由学习云 Class 原样保留。
+/// 状态三态只进不退、逐级迁移的最终守卫在学习云，客户端只给相邻下一步。
 class CohortApi implements CohortSink {
   CohortApi({
     http.Client? client,
@@ -24,7 +24,7 @@ class CohortApi implements CohortSink {
   final Future<String?> Function() _tokenProvider;
   final String baseUrl;
 
-  /// 取班级表（provider 侧车 `learn/cohorts.json`）。
+  /// 取班级表（学习云 Class，经 provider `GET /cohorts` 原样下发）。
   Future<List<CohortState>> fetch() async {
     final resp = await _client
         .get(ProviderConfig.uri('/cohorts', baseUrl: baseUrl))

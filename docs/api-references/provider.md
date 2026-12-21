@@ -1,6 +1,6 @@
 # Provider API 参考
 
-qtclass provider 的 HTTP 接口清单。qtclass 是客户端唯一依赖的服务端：上游聚合课程云（qtcloud-course）的内容实体、学习云（qtcloud-learn）的班级核心字段与报名、身份云（qtcloud-auth）的账号信息，向 Studio / Lite / Site 交付内容契约与报名通道。本服务不设独立内容存储——内容实体读课程云，班级与报名读写学习云，展示侧车在应用侧 OSS。
+qtclass provider 的 HTTP 接口清单。qtclass 是客户端唯一依赖的服务端：上游聚合课程云（qtcloud-course）的课程/课时/示例、学习云（qtcloud-learn）的班级与报名、众包云（qtcloud-crowd）的任务定义、身份云（qtcloud-auth）的账号信息，向 Studio / Lite / Site 交付内容契约与报名通道。本服务不设任何独立存储（无侧车）——所有数据以所属云为准。
 
 实现位于 `src/provider`，路由组装见 `src/provider/cmd/server/main.go`；设计决策见 `docs/dev-guide/provider.md`。
 
@@ -11,7 +11,7 @@ qtclass provider 的 HTTP 接口清单。qtclass 是客户端唯一依赖的服�
 - 认证：只读接口（`/courses` `/content` `/cohorts` `/tasks`）与 `/healthz` 无需认证。
 - 认证：`/me` `/enroll` `/enrollments` `/admin/enrollments` `/admin/cohorts/{id}` 以及支付代理路由（`/wallet*` `/orders` `/pay*` `/admin/wallet/*`）需 Bearer 令牌，其中 `/admin/*` 需 `role=admin`。
 - 上游：`QTCLASS_API_BASE_URL` 派生身份云 `<base>/qtcloud-auth`、课程云 `<base>/qtcloud-course`、众包云 `<base>/qtcloud-crowd`、学习云 `<base>/qtcloud-learn`。
-- 内容来源：本地用 `QTCLASS_CONTENT_DIR`，生产用 `QTCLASS_CONTENT_BUCKET`（侧车分组 `course/` `learn/`）；任务定义唯一来自 `qtcloud-crowd` 的 `published` 任务（超时 5 秒、缓存/失败冷却 60 秒），不可用时 `/tasks` 与 `/content` 回 503。
+- 内容来源：本地夹具用 `QTCLASS_CONTENT_DIR`（`cloud/` 课程云导出 + `crowd/` 本地众包夹具）；生产课程云 / 学习云 / 众包云均经 `QTCLASS_API_BASE_URL` 派生上游读取。qtclass 不存副本、无侧车。任务定义唯一来自 `qtcloud-crowd` 的 `published` 任务（超时 5 秒、传输错误重试一次、缓存 60 秒、失败冷却 10 秒），不可用时 `/tasks` 与 `/content` 回 503。
 - 学习云读接口：60 秒缓存、超时 5 秒、失败陈旧降级。
 
 ## 内容接口（只读，无需认证）
@@ -22,7 +22,7 @@ qtclass provider 的 HTTP 接口清单。qtclass 是客户端唯一依赖的服�
 GET /courses
 ```
 
-Studio 课程列表的数据源形态。课程与课时实体来自课程云，展示字段来自侧车，按侧车 `stages` 编排：
+Studio 课程列表的数据源形态。课程与课时实体（含展示字段与阶段编排）均来自课程云，按 `Course.stages` 编排：
 
 ```json
 {
@@ -57,14 +57,14 @@ Studio 课程列表的数据源形态。课程与课时实体来自课程云，�
 - `name`：显示名（课程云 `title`，缺省回退课程键）；
 - `online`：课堂货架上架开关，来自课程云 `Course.online`；目录只返回 `online=true` 的课程；
 - `desc`：课程云描述；
-- `stages`：阶段编排，来自侧车 `stages`；侧车无编排但有课时时，合成单阶段 `{id:"all", name:"课时"}`；
-- `lessons[].duration` / `lessons[].type`：来自侧车 `lessonMeta`，可缺省；
-- `icon` / `badge` / `badgeClass` / `meta`：装饰与编排元数据，可缺省，由客户端缺省兜底；`meta.modules` 只取可核对的模块数，课程云与侧车都没有的时长、在学人数不下发。
+- `stages`：阶段编排，来自课程云 `Course.stages`；无编排但有课时时，合成单阶段 `{id:"all", name:"课时"}`；
+- `lessons[].duration` / `lessons[].type`：来自课程云 `Lesson` 实体字段，可缺省；
+- `icon` / `badge` / `badgeClass` / `meta`：装饰与编排元数据，来自课程云 `Course` 实体，可缺省，由客户端缺省兜底；`meta.modules` 只取可核对的模块数，不存在的时长、在学人数不下发。
 
 组装规则：
 
 - 只返回课程云 `Course.online=true` 的课程；展示元数据不设出门槛，缺省由客户端兜底；
-- 课时归属按课程键匹配，只下发属于该课程的课时；没有侧车 `stages` 且无课时的课程 `stages` 为空数组。
+- 课时归属按课程键匹配，只下发属于该课程的课时；没有课程云 `stages` 且无课时的课程 `stages` 为空数组。
 
 ### Lite 内容载荷
 
@@ -72,7 +72,7 @@ Studio 课程列表的数据源形态。课程与课时实体来自课程云，�
 GET /content
 ```
 
-Lite 页面的内容载荷——课程、班级、示例、课时、任务定义与学员任务进度一次拿全（`cohorts` / `taskProgress` 是学习云快照）：
+Lite 页面的内容载荷——课程、班级、示例、课时、任务定义与学员任务进度一次拿全（`cohorts` 来自学习云 `GET /classes`；`taskProgress` 当前为静态 `todo` 快照）：
 
 ```json
 {
@@ -164,8 +164,8 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务定义
 - `version`：内容载荷契约版本，当前 `3`；Lite 按它判断能否渲染，版本不认识时页面给提示，不猜字段；
 - `courses` / `lessons`：按白名单装配（见下）；课堂课程/课时带自身 `id` 与课程云来源 `sourceCourseId` / `sourceLessonId`；
 - `courses[].description`：课程简介，取自课程云 `Course.description`；`courses[].summary` 是兼容旧 Lite 的别名，值相同；
-- `cohorts`：学习云 Class 核心字段与 qtclass 侧车展示投影（`signup` / `note` / `sections`）按 id 合并；`taskProgress` 仍是静态内容快照；
-- `examples`：qtclass 侧车数据；`tasks` 是众包（qtcloud-crowd）任务定义（`published` 唯一来源），不包含学员进度；
+- `cohorts`：学习云 `GET /classes` 的班级实体（核心字段与展示投影 `signup` / `note` / `sections` 都来自学习云）原样下发；`taskProgress` 当前默认 `todo`；
+- `examples`：课程云 `Course.examples` 实体的展示投影（装配时补上 `course` 键，只汇总已上架课程）；`tasks` 是众包（qtcloud-crowd）任务定义（`published` 唯一来源），不包含学员进度；
 - `TaskDetail.status` 是任务业务状态（如「待认领」），不是学员进度 `TaskStatus`。
 
 组装规则（课堂货架白名单）：
@@ -183,7 +183,7 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务定义
 GET /cohorts
 ```
 
-班级载荷（招生状态、限额、报名窗口与入口）。核心字段（`id` / `course` / `name` / `status` / `start` / `quota` / `window` / `apply` / `created_at` / `updated_at`）取自学习云 `GET /classes`，按侧车顺序合并 `learn/cohorts.json` 中的展示投影（`signup` / `note` / `sections` 等）；学习云新增而侧车没有的班级追加在末尾：
+班级载荷（招生状态、限额、报名窗口与入口）。全部字段（`id` / `course` / `name` / `status` / `start` / `quota` / `window` / `apply` / `signup` / `note` / `sections` / `created_at` / `updated_at`）直接取自学习云 `GET /classes` 并原样下发：
 
 ```json
 [
@@ -327,7 +327,7 @@ Authorization: Bearer <token>
 { "status": "running", "quota": "免费 5 名", "start": "" }
 ```
 
-管理员局部更新一个班级：透传调用方 Bearer 调用学习云 `PUT /classes/{id}`，不写侧车核心字段；只改 body 中出现的字段（`course` / `name` / `status` / `start` / `quota` / `window` / `apply`）；未知字段 400；`start` / `quota` / `window` / `apply` 传空串表示清空；响应合并侧车展示字段（`signup` / `note` / `sections` 等原样保留）。
+管理员局部更新一个班级：透传调用方 Bearer 调用学习云 `PUT /classes/{id}`；只改 body 中出现的字段（`course` / `name` / `status` / `start` / `quota` / `window` / `apply`）；未知字段 400；`start` / `quota` / `window` / `apply` 传空串表示清空；响应即学习云返回的班级实体（`signup` / `note` / `sections` 等展示字段随 Class 返回）。
 
 状态三态只进不退、逐级迁移由服务端守卫：`recruiting → running → closed`，同状态提交（只改字段）合法。返回更新后的班级对象。
 

@@ -133,7 +133,7 @@ func TestHTTPCrowd_CachesFailure(t *testing.T) {
 func TestAggregate_CrowdTasksPreferred(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, dir)
-	src := NewAggregateWithCrowd(NewDirSidecar(dir), NewDirCloud(dir+"/cloud"), fakeCrowd{rows: crowdRawTasks()})
+	src := NewAggregate(NewDirCloud(dir+"/cloud"), fakeCrowd{rows: crowdRawTasks()}, &fakeLearning{})
 
 	body, err := src.Content()
 	if err != nil {
@@ -161,9 +161,10 @@ func TestAggregate_CrowdTasksPreferred(t *testing.T) {
 func TestAggregate_CrowdFailureReturnsError(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, dir)
-	src := NewAggregateWithCrowd(
-		NewDirSidecar(dir), NewDirCloud(dir+"/cloud"),
+	src := NewAggregate(
+		NewDirCloud(dir+"/cloud"),
 		fakeCrowd{err: context.DeadlineExceeded},
+		&fakeLearning{},
 	)
 	if _, err := src.Content(); err == nil {
 		t.Fatal("众包失败应报错")
@@ -176,7 +177,7 @@ func TestAggregate_CrowdFailureReturnsError(t *testing.T) {
 func TestAggregate_MissingCrowdReturnsError(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, dir)
-	src := NewAggregate(NewDirSidecar(dir), NewDirCloud(dir+"/cloud"))
+	src := NewAggregate(NewDirCloud(dir+"/cloud"), nil, &fakeLearning{})
 	if _, err := src.Tasks(); err == nil {
 		t.Fatal("未配置众包源应报错")
 	}

@@ -6,6 +6,7 @@
 
 ### 变更
 
+- provider：彻底移除侧车存储——示例归课程云 `Course.examples`、班级展示投影归学习云 `Class`，qtclass 无自有 OSS 桶与侧车文件；`AGENTS.md` 明令禁止侧车
 - provider/v0.5.0-alpha.5：`/content` 课时载荷带 `sortOrder`，课时顺序取课程云课程阶段编排
 - lite/v0.6.2-alpha.2：课时顺序按 `sortOrder` 渲染，不再按课时短名字母序；缺 `sortOrder` 时退回短名
 

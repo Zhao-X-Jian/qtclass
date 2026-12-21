@@ -21,18 +21,34 @@ import (
 
 const cacheTTL = 60 * time.Second
 
-// Class 是学习云班级核心字段（展示投影 signup / note / sections 留在 qtclass 侧车）。
+// Signup 是班级的报名入口展示投影。
+type Signup struct {
+	Label string `json:"label"`
+	Href  string `json:"href"`
+}
+
+// Section 是班级的分区块展示投影（安排 / 组织 / 证明等）。
+type Section struct {
+	Label string   `json:"label"`
+	Items []string `json:"items"`
+}
+
+// Class 是学习云班级实体：核心字段与展示投影（signup / note / sections）都在学习云，
+// qtclass 原样下发，不另存副本。
 type Class struct {
-	ID        string `json:"id"`
-	Course    string `json:"course"`
-	Name      string `json:"name"`
-	Status    string `json:"status"`
-	Start     string `json:"start,omitempty"`
-	Quota     string `json:"quota,omitempty"`
-	Window    string `json:"window,omitempty"`
-	Apply     string `json:"apply,omitempty"`
-	CreatedAt string `json:"created_at,omitempty"`
-	UpdatedAt string `json:"updated_at,omitempty"`
+	ID        string    `json:"id"`
+	Course    string    `json:"course"`
+	Name      string    `json:"name"`
+	Status    string    `json:"status"`
+	Start     string    `json:"start,omitempty"`
+	Quota     string    `json:"quota,omitempty"`
+	Window    string    `json:"window,omitempty"`
+	Apply     string    `json:"apply,omitempty"`
+	Signup    *Signup   `json:"signup,omitempty"`
+	Note      string    `json:"note,omitempty"`
+	Sections  []Section `json:"sections,omitempty"`
+	CreatedAt string    `json:"created_at,omitempty"`
+	UpdatedAt string    `json:"updated_at,omitempty"`
 }
 
 // ClassPatch 是班级局部更新载荷：nil 表示不改，空串表示清空可选字段。

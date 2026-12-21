@@ -2,6 +2,7 @@ package content
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -9,20 +10,36 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/quanttide/qtclass-provider/internal/learn"
 )
 
 // 夹具目录：合成测试数据（不含线上内容；字段形状照契约）。
 func fixtureDir(t *testing.T) string {
 	t.Helper()
 	dir := filepath.Join("..", "..", "..", "..", "tests", "fixtures", "sample-content")
-	if _, err := os.Stat(filepath.Join(dir, "course", "examples.json")); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, "cloud", "courses.json")); err != nil {
 		t.Fatalf("合成夹具缺失 %s: %v", dir, err)
 	}
 	return dir
 }
 
+// fixtureLearning 用合成夹具里的学习云导出（learn/classes.json）作为班级读取面。
+func fixtureLearning(t *testing.T) *fakeLearning {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(fixtureDir(t), "learn", "classes.json"))
+	if err != nil {
+		t.Fatalf("read learn/classes.json: %v", err)
+	}
+	var classes []learn.Class
+	if err := json.Unmarshal(raw, &classes); err != nil {
+		t.Fatalf("parse learn/classes.json: %v", err)
+	}
+	return &fakeLearning{classes: classes}
+}
+
 func TestDirSourceServesThreeEndpoints(t *testing.T) {
-	src := NewDirSource(fixtureDir(t))
+	src := NewDirSource(fixtureDir(t), fixtureLearning(t))
 
 	courses, err := src.Courses()
 	if err != nil {
@@ -38,6 +55,9 @@ func TestDirSourceServesThreeEndpoints(t *testing.T) {
 	}
 	if !strings.Contains(string(cohorts), "demo-programming-1") {
 		t.Fatalf("cohorts 缺班级: %.200s", cohorts)
+	}
+	if !strings.Contains(string(cohorts), `"signup"`) || !strings.Contains(string(cohorts), `"sections"`) {
+		t.Fatalf("cohorts 应带学习云下发的展示投影: %.200s", cohorts)
 	}
 
 	tasks, err := src.Tasks()
@@ -57,6 +77,7 @@ func TestDirSourceServesThreeEndpoints(t *testing.T) {
 		`"tasks":`, `"taskProgress":`, `"sourceCourseId":"demo-create"`, `"sourceLessonId":"create-01-one"`,
 		`"content":{"id":"create-01-one","courseId":"demo-create","title":"示例创意第一课","description":"示例创意第一课描述","status":"published","criteria":["create-01-one-c1"]}`,
 		`"scenes":[{`, `"criteria":[{`,
+		`"examples":[{"course":"demo-code","title":"示例游戏","action":"试玩游戏","url":"https://demo.example.com/game","note":"示例说明一，仅用于测试。"}`,
 		`"tasks":[{"slug":"sample-task-1","title":"示例任务一","description":"示例任务一摘要","detail":`,
 		`"taskProgress":[{"taskSlug":"sample-task-1","status":"todo"}`,
 	} {
@@ -66,17 +87,15 @@ func TestDirSourceServesThreeEndpoints(t *testing.T) {
 	}
 }
 
-// writeFixture 写一组最小可用的侧车 + 课程云导出 + 本地众包测试夹具。
+// writeFixture 写一组最小可用的课程云导出 + 本地众包测试夹具。
 func writeFixture(t *testing.T, dir string) {
 	t.Helper()
 	files := map[string]string{
-		"course/examples.json": `[]`,
-		"learn/cohorts.json":   `[]`,
-		"crowd/tasks.json":     `[{"slug":"t1","title":"任务一","description":"摘要","status":"doing","detail":{"business":"b","status":"s","background":"bg","content":[],"inputs":[],"deliverable":"d","acceptance":[],"notes":[]}}]`,
-		"cloud/courses.json":   `[{"id":"c1","title":"课程一","name":"c1","level":"通识","description":"简介","online":true,"icon":"📁","difficulty":"入门","modules":["示例模块一"]}]`,
-		"cloud/lessons.json":   `[{"title":"课时一","id":"l1","courseId":"c1","content":"","status":"published","liteId":"l1","description":"课时描述","kicker":"第 1 课","steps":[{"num":1,"title":"第一步","do":"","blocks":[]}]}]`,
-		"cloud/scenes.json":    `[{"id":"s1","lessonId":"l1","title":"场景一","slug":"s1","body":"场景正文","choices":[],"sortOrder":1}]`,
-		"cloud/criteria.json":  `[{"id":"c1","lessonId":"l1","title":"完成","description":"完成课时"}]`,
+		"crowd/tasks.json":    `[{"slug":"t1","title":"任务一","description":"摘要","status":"doing","detail":{"business":"b","status":"s","background":"bg","content":[],"inputs":[],"deliverable":"d","acceptance":[],"notes":[]}}]`,
+		"cloud/courses.json":  `[{"id":"c1","title":"课程一","name":"c1","level":"通识","description":"简介","online":true,"icon":"📁","difficulty":"入门","modules":["示例模块一"]}]`,
+		"cloud/lessons.json":  `[{"title":"课时一","id":"l1","courseId":"c1","content":"","status":"published","liteId":"l1","description":"课时描述","kicker":"第 1 课","steps":[{"num":1,"title":"第一步","do":"","blocks":[]}]}]`,
+		"cloud/scenes.json":   `[{"id":"s1","lessonId":"l1","title":"场景一","slug":"s1","body":"场景正文","choices":[],"sortOrder":1}]`,
+		"cloud/criteria.json": `[{"id":"c1","lessonId":"l1","title":"完成","description":"完成课时"}]`,
 	}
 	for rel, body := range files {
 		path := filepath.Join(dir, filepath.FromSlash(rel))
@@ -93,7 +112,7 @@ func writeFixture(t *testing.T, dir string) {
 func TestDirSourceReadsFresh(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, dir)
-	src := NewDirSource(dir)
+	src := NewDirSource(dir, &fakeLearning{})
 	body, err := src.Content()
 	if err != nil {
 		t.Fatalf("Content: %v", err)
@@ -116,23 +135,23 @@ func TestDirSourceReadsFresh(t *testing.T) {
 	}
 }
 
-// 缺侧车整体报错，不给半份载荷。
+// 课程云文件缺失时整体报错，不给半份载荷。
 func TestDirSourceMissingFileFails(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, dir)
-	src := NewDirSource(dir)
+	src := NewDirSource(dir, &fakeLearning{})
 	if _, err := src.Courses(); err != nil {
 		t.Fatalf("Courses: %v", err)
 	}
-	if err := os.Remove(filepath.Join(dir, "learn", "cohorts.json")); err != nil {
+	if err := os.Remove(filepath.Join(dir, "cloud", "lessons.json")); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := src.Content(); err == nil {
-		t.Fatal("Content 应该报错（缺 cohorts）")
+		t.Fatal("Content 应该报错（缺课程云课时）")
 	}
 }
 
-// 内容实体取自课程云：改课程云标题，输出跟着走（侧车不存标题）。
+// 内容实体取自课程云：改课程云标题，输出跟着走（qtclass 不存副本）。
 func TestAggregate_EntitiesFromCloud(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, dir)
@@ -141,7 +160,7 @@ func TestAggregate_EntitiesFromCloud(t *testing.T) {
 	if err := os.WriteFile(path, []byte(newCloud), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	src := NewDirSource(dir)
+	src := NewDirSource(dir, &fakeLearning{})
 	studio, err := src.Courses()
 	if err != nil {
 		t.Fatal(err)
@@ -199,7 +218,7 @@ func TestAggregate_DraftLessonHidden(t *testing.T) {
 	if err := os.WriteFile(path, []byte(fresh), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	body, err := NewDirSource(dir).Content()
+	body, err := NewDirSource(dir, &fakeLearning{}).Content()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -217,7 +236,7 @@ func TestAggregate_OfflineCourseHiddenFromBoth(t *testing.T) {
 	if err := os.WriteFile(path, []byte(fresh), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	src := NewDirSource(dir)
+	src := NewDirSource(dir, &fakeLearning{})
 	lite, err := src.Content()
 	if err != nil {
 		t.Fatal(err)
@@ -234,18 +253,18 @@ func TestAggregate_OfflineCourseHiddenFromBoth(t *testing.T) {
 	}
 }
 
-// Studio 目录只按上架状态筛选：已上架课程即使侧车没有展示元数据也进目录，未上架课程不进。
+// Studio 目录只按上架状态筛选：已上架课程即使没有展示元数据也进目录，未上架课程不进。
 func TestAggregate_StudioOnlyOnlineCourses(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, dir)
 	cloud := filepath.Join(dir, "cloud", "courses.json")
 	all := `[{"id":"c1","title":"课程一","name":"c1","level":"通识","description":"简介","online":true},` +
 		`{"id":"c2","title":"课程二","name":"c2","level":"通识","description":"未上架","online":false},` +
-		`{"id":"c3","title":"课程三","name":"c3","level":"通识","description":"无侧车元数据","online":true}]`
+		`{"id":"c3","title":"课程三","name":"c3","level":"通识","description":"无展示元数据","online":true}]`
 	if err := os.WriteFile(cloud, []byte(all), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	studio, err := NewDirSource(dir).Courses()
+	studio, err := NewDirSource(dir, &fakeLearning{}).Courses()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -259,7 +278,7 @@ func TestAggregate_StudioOnlyOnlineCourses(t *testing.T) {
 	}
 }
 
-// 课堂上架口径：课程云 published 课时全部下发，不再依赖展示侧车。
+// 课堂上架口径：课程云 published 课时全部下发。
 func TestAggregate_PublishedLessonIncluded(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, dir)
@@ -267,7 +286,7 @@ func TestAggregate_PublishedLessonIncluded(t *testing.T) {
 	if err := os.WriteFile(cloud, []byte(`[{"title":"课时一","id":"l1","courseId":"c1","content":"","status":"published"},{"title":"云上新增课时","id":"l2","courseId":"c1","content":"","status":"published"}]`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	body, err := NewDirSource(dir).Content()
+	body, err := NewDirSource(dir, &fakeLearning{}).Content()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -276,14 +295,38 @@ func TestAggregate_PublishedLessonIncluded(t *testing.T) {
 	}
 }
 
-// 解析校验：侧车不是合法 JSON 时不静默吞掉。
-func TestAggregate_InvalidSidecar(t *testing.T) {
+// 示例随课程云实体下发：只有已上架课程的示例进 /content。
+func TestAggregate_ExamplesFromCloud(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, dir)
-	if err := os.WriteFile(filepath.Join(dir, "course", "examples.json"), []byte(`{`), 0o644); err != nil {
+	cloud := filepath.Join(dir, "cloud", "courses.json")
+	courses := `[{"id":"c1","title":"课程一","name":"c1","level":"通识","description":"简介","online":true,"examples":[` +
+		`{"title":"上线示例","action":"试玩","url":"https://example.com/a","note":"示例说明"}]},` +
+		`{"id":"c2","title":"课程二","name":"c2","level":"通识","description":"未上架","online":false,"examples":[` +
+		`{"title":"未上架示例","action":"试玩","url":"https://example.com/b","note":"不应下发"}]}]`
+	if err := os.WriteFile(cloud, []byte(courses), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := NewDirSource(dir).Content(); err == nil {
-		t.Fatal("非法侧车 JSON 应报错")
+	body, err := NewDirSource(dir, &fakeLearning{}).Content()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(body), `"examples":[{"course":"c1","title":"上线示例","action":"试玩","url":"https://example.com/a","note":"示例说明"}]`) {
+		t.Fatalf("示例应从已上架课程云实体装配: %.400s", body)
+	}
+	if strings.Contains(string(body), "未上架示例") {
+		t.Fatalf("未上架课程的示例不应下发: %.400s", body)
+	}
+}
+
+// 解析校验：课程云不是合法 JSON 时不静默吞掉。
+func TestAggregate_InvalidCloudJSON(t *testing.T) {
+	dir := t.TempDir()
+	writeFixture(t, dir)
+	if err := os.WriteFile(filepath.Join(dir, "cloud", "courses.json"), []byte(`{`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewDirSource(dir, &fakeLearning{}).Content(); err == nil {
+		t.Fatal("非法课程云 JSON 应报错")
 	}
 }

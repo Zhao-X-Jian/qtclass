@@ -8,24 +8,28 @@ qtclass-provider 的目录约定、改动流程与发版口径。项目介绍与
 |------|--------|
 | `cmd/server/` | 进程入口与路由组装（`buildRouter`）；新增端点在这里挂一行 |
 | `internal/config/` | 环境变量集中读取与派生（`AuthBase`），别处不直接读 `os.Getenv` |
-| `internal/content/` | 内容读取与装配：`Source` 接口（`Courses` / `Cohorts` / `Content`）与两个实现，侧车键表 `sidecarKeys` |
+| `internal/content/` | 上游聚合与装配：`Source` 接口（`Courses` / `Cohorts` / `Tasks` / `Content` / `UpdateCohort`），课程云、众包云与学习云三者装配；无自有存储 |
+| `internal/learn/` | 学习云客户端（班级与报名） |
 | `internal/handler/` | HTTP 处理器：内容下发、身份转发、班级/报名代理；不存数据、不读盘 |
 | `internal/middleware/` | 跨域等横切处理 |
-| `docs/dev-guide/` | 设计取舍留档（存储分组、账号与支付），一次决策一篇，带日期 |
-| `../../tests/fixtures/content/` | 内容同步快照，与 OSS 同键同分组；不进镜像、不被服务读取，测试不读它 |
-| `../../tests/fixtures/sample-content/` | 合成测试夹具，与契约同构；单测与 e2e 使用，不含线上内容 |
+| `docs/dev-guide/` | 设计取舍留档（云回归、账号与支付），一次决策一篇，带日期 |
+| `../../tests/fixtures/sample-content/` | 合成测试夹具，与契约同构；`cloud/` 课程云导出、`learn/` 学习云导出、`crowd/` 本地众包夹具；单测与 e2e 使用，不含线上内容 |
 
-## 内容数据
+## 数据归属（禁止侧车）
 
-内容不进二进制。课程/课时实体来自课程云，众包任务来自 qtcloud-crowd；应用侧侧车在 OSS 桶 `qtclass-provider` 的 `content/` 下，按云分组 `course/ learn/`；provider 每次请求读、60 秒缓存。
+**qtclass 只做聚合，不自持内容，不许有侧车。** 不新建任何自有桶、侧车 JSON、内嵌数据或上游副本；数据全部来自所属云：
 
-- **改内容**：改 OSS 对象，不发版。仓内快照同步刷新（`ossutil cp` 反向拉一份或从上游拷），保证本地快照与线上对齐；测试与 e2e 用合成夹具 `tests/fixtures/sample-content/`，不读内容快照。
-- **不新增内容数据文件**：文件名即键名，新增一类内容要同时改 `internal/content/source.go` 的 `sidecarKeys`、OSS 对象、仓内快照与 `Assemble` 的载荷字段——这是一次契约变更，不是加一个文件。
-- **不把内容塞回二进制**：没有 `go:embed`，也不再恢复。二进制里带内容等于「改一个字要发一次版」，这是 v0.2.0 明确去掉的。
+- 课程 / 课时 / 示例（含展示与编排投影）→ 课程云 `qtcloud-course`；
+- 班级（含 `signup` / `note` / `sections` 展示投影）与报名 → 学习云 `qtcloud-learn`；
+- 任务定义 → 众包云 `qtcloud-crowd` 的 `published` 任务。
+
+- **改内容**：改对应云（走它的写入面 / API），不发版。qtclass 不存副本，也就不需要「同步快照」。
+- **上游缺字段**：先改上游实体与契约，再到本仓加解码；不要在 qtclass 建临时侧车或回退副本——形成第二份事实源，一律拒绝。
+- **不把内容塞回二进制**：没有 `go:embed`，也不再恢复。二进制里带内容等于「改一个字要发一次版」。
 
 ## 加或改端点
 
-1. 处理器写在 `internal/handler/`，只依赖注入进来的 `content.Source` / `store.Store` / 身份客户端；错误信息用固定英文串，前端按串判义。
+1. 处理器写在 `internal/handler/`，只依赖注入进来的 `content.Source` / 身份客户端；错误信息用固定英文串，前端按串判义。
 2. 在 `cmd/server/buildRouter` 挂路由，方法写进 pattern（`GET /x`）。
 3. 同步 `README.md` 的接口表，并在 `CHANGELOG.md` 记一笔；改了载荷结构或 `version` 要单独说明。
 4. 网关路由手工配并记录：新增端点后要补一行并重跑网关脚本，否则外网不可达。
@@ -40,10 +44,10 @@ qtclass-provider 的目录约定、改动流程与发版口径。项目介绍与
 | 身份云故障 | 502 | `auth upstream unavailable` |
 | 班不在班级表 | 404 | `cohort not found` |
 | 班存在但不在招 | 409 | `cohort not open for enrollment`（带实际 `status`） |
-| 内容源读不到 | 503 | `content unavailable` |
-| 存储读失败 | 500 | `enrollment list failed` / `enrollment counts failed` |
+| 上游内容读不到 | 503 | `content unavailable` |
+| 上游写失败 | 500 | `cohort not saved` |
 
-内容失联与存储失联都不许伪装成「没有数据」：前者 503，后者 500。
+上游失联与写失败都不许伪装成「没有数据」：前者 503，后者 500。
 
 ## 测试
 
@@ -52,7 +56,7 @@ go vet ./...
 go test ./...
 ```
 
-**测试不用真实数据**：夹具一律用合成数据（`tests/fixtures/sample-content/` 或测试内联），字段形状照契约，不拿线上内容快照、真实站点或真实链接当夹具。
+**测试不用真实数据**：夹具一律用合成数据（`tests/fixtures/sample-content/` 或测试内联），按云分目录（`cloud/` 课程云导出、`learn/` 学习云导出、`crowd/` 本地众包夹具），字段形状照契约，不拿真实站点或真实链接当夹具。学习云在测试里用 mock/fake，不读真实上游。
 
 集成验证在仓根跑 `./tests/provider-lite-e2e.sh`——起 provider、校验 `/content` 与跨域预检、以其为内容源构建 lite、无头浏览器验渲染。改端点、改 lite 取数、改 `version` 必跑。
 

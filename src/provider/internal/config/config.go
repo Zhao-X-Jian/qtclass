@@ -9,13 +9,12 @@ import (
 )
 
 // Config 是服务端全部配置。
-// 上游有三个：qtcloud-auth（身份）、qtcloud-course（课程/课时内容实体）与
-// qtcloud-learn（班级核心字段与报名）、qtcloud-crowd（任务定义）；应用侧展示侧车在 OSS，内容不进代码。
+// 上游四个：qtcloud-auth（身份）、qtcloud-course（课程/课时内容实体与展示投影）、
+// qtcloud-learn（班级与报名）、qtcloud-crowd（任务定义）；qtclass 只聚合，不自持内容、不设侧车存储。
 type Config struct {
 	Addr             string // 监听地址，默认 ":8080"
-	APIBaseURL       string // API 网关基址（QTCLASS_API_BASE_URL），派生身份云 / 课程云 / 学习云
-	ContentDir       string // 侧车目录（QTCLASS_CONTENT_DIR）：本地直读，开发与 e2e 用；为空走 OSS
-	ContentBucket    string // 侧车桶（QTCLASS_CONTENT_BUCKET）：OSS 桶名，侧车在 content/ 前缀
+	APIBaseURL       string // API 网关基址（QTCLASS_API_BASE_URL），派生身份云 / 课程云 / 学习云 / 众包云
+	ContentDir       string // 本地夹具目录（QTCLASS_CONTENT_DIR）：开发与 e2e 直读，为空全走上游 HTTP
 	CourseDir        string // 课程云导出目录（QTCLASS_COURSE_DIR）：本地直读 courses.json / lessons.json；为空时用 ContentDir/cloud
 	PayBaseURL       string // 支付云基址（QTCLOUD_PAY_API_BASE）：留空则支付代理不可用
 	AuthClientID     string // qtcloud-auth 服务账号 client_id（QTCLOUD_AUTH_CLIENT_ID）
@@ -28,7 +27,6 @@ func Load() *Config {
 		Addr:             qtconfig.OS().String("LISTEN_ADDR", ":8080"),
 		APIBaseURL:       qtconfig.OS().String("QTCLASS_API_BASE_URL", "https://api.quanttide.com"),
 		ContentDir:       qtconfig.OS().String("QTCLASS_CONTENT_DIR", ""),
-		ContentBucket:    qtconfig.OS().String("QTCLASS_CONTENT_BUCKET", ""),
 		CourseDir:        qtconfig.OS().String("QTCLASS_COURSE_DIR", ""),
 		PayBaseURL:       qtconfig.OS().String("QTCLOUD_PAY_API_BASE", ""),
 		AuthClientID:     qtconfig.OS().String("QTCLOUD_AUTH_CLIENT_ID", ""),

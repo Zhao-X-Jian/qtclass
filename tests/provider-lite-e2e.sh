@@ -23,6 +23,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 PORT="${PORT:-18080}"
 LITE_PORT="${LITE_PORT:-14173}"
+GW_PORT="${GW_PORT:-18085}"
 KEEP_TMP=false
 for arg in "$@"; do
   case "$arg" in
@@ -34,6 +35,7 @@ TMP="$(mktemp -d)"
 PASS=0
 FAIL=0
 PROVIDER_PID=""
+GATEWAY_PID=""
 PREVIEW_PID=""
 
 pass() { PASS=$((PASS + 1)); echo "  PASS  $1"; }
@@ -43,6 +45,7 @@ step() { echo ""; echo "── $1"; }
 cleanup() {
   [ -n "$PREVIEW_PID" ] && kill "$PREVIEW_PID" 2>/dev/null || true
   [ -n "$PROVIDER_PID" ] && kill "$PROVIDER_PID" 2>/dev/null || true
+  [ -n "$GATEWAY_PID" ] && kill "$GATEWAY_PID" 2>/dev/null || true
   if [ "$KEEP_TMP" = true ]; then
     echo "临时目录保留：$TMP"
   else
@@ -63,8 +66,15 @@ wait_for_http() {
 # ── 1. provider 起服务 ──
 step "provider 构建与启动"
 (cd "$REPO_ROOT/src/provider" && go build -o "$TMP/provider" ./cmd/server)
-QTCLASS_CONTENT_DIR="$REPO_ROOT/tests/fixtures/sample-content" LISTEN_ADDR=":$PORT" "$TMP/provider" > "$TMP/provider.log" 2>&1 &
+(cd "$REPO_ROOT/tests/tools" && go build -o "$TMP/gateway" ./gateway)
+"$TMP/gateway" -listen "127.0.0.1:$GW_PORT" -auth "http://127.0.0.1:1" \
+  -learn-fixture "$REPO_ROOT/tests/fixtures/sample-content/learn/classes.json" > "$TMP/gateway.log" 2>&1 &
+GATEWAY_PID=$!
+QTCLASS_CONTENT_DIR="$REPO_ROOT/tests/fixtures/sample-content" \
+  QTCLASS_API_BASE_URL="http://127.0.0.1:$GW_PORT" \
+  LISTEN_ADDR=":$PORT" "$TMP/provider" > "$TMP/provider.log" 2>&1 &
 PROVIDER_PID=$!
+wait_for_http "http://127.0.0.1:$GW_PORT/qtcloud-learn/classes" || true
 
 if wait_for_http "http://localhost:$PORT/healthz"; then
   pass "GET /healthz 可用"
@@ -153,7 +163,7 @@ import json, sys
 
 data = json.load(open(sys.argv[1]))
 lesson = data["lessons"][0]
-print(data["courses"][0]["name"], data["courses"][0]["slug"], lesson["title"])
+print(data["courses"][0]["name"], data["courses"][0]["slug"], lesson["content"]["title"])
 PY
 )"
 

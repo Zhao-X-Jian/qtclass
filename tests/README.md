@@ -10,7 +10,7 @@ qtclass 仓的测试。按「验什么」分三层，越往下越慢、越接近
 
 ## 测试数据
 
-测试与 e2e 一律使用合成夹具 `tests/fixtures/sample-content/`（字段形状照内容契约，不含线上内容、真实站点或真实链接）。`tests/fixtures/content/` 是内容同步快照，只用于对齐 OSS 与本地直读，测试不读它。
+测试与 e2e 一律使用合成夹具 `tests/fixtures/sample-content/`（字段形状照内容契约，不含线上内容、真实站点或真实链接；`cloud/` 课程云导出、`learn/` 学习云导出、`crowd/` 本地众包夹具）。仓内不再有内容同步快照：qtclass 无侧车存储，内容都在所属云。
 
 ## 端到端场景
 
@@ -44,8 +44,7 @@ lite（静态站 :18096）
    │  GET /content、POST /enroll（Bearer）
    ▼
 provider（:18081）── 身份核对 ──► 本地网关（:18080）── /qtcloud-auth/* ──► 身份云（:18090, SQLite 内存）
-   │
-   └─ 报名记录落 $E2E_WORK/store/enrollments.json
+   │                           └─ /qtcloud-learn/classes ──► 合成夹具回放
 ```
 
 端口默认 `18090`（身份云）、`18080`（本地网关）、`18081`（provider）、`18096`（lite 静态站），可用 `E2E_*_PORT` 覆盖。**端口被占用直接报错停下**，不会"就着"已有进程跑——否则断言会打到上次残留的进程上，结果看着是绿的，测的却不是刚构建的东西。

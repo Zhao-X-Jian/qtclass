@@ -28,7 +28,7 @@ studio 的资产不是页面，是**互动引擎**——节点带交互与选择
 
 冻结的是**学员消费壳**（登录、学习入口、播放器页面）；引擎模型保留为设计对象，不清理。
 
-**课时内容形态判断**：Studio 课时内容页仍以课程云 `LessonContent / Scene / Criterion` 为正本；provider `/content` 的 `steps[].blocks` 是 Lite 的展示投影（侧车派生），Studio 不接——同一课时在 Studio 出现两套内容形态会让设计面与事实源分叉。
+**课时内容形态判断**：Studio 课时内容页仍以课程云 `LessonContent / Scene / Criterion` 为正本；provider `/content` 的 `steps[].blocks` 是 Lite 的展示投影（来自课程云 `Lesson.steps`），Studio 不接——同一课时在 Studio 出现两套内容形态会让设计面与事实源分叉。
 
 ## 对象归位：三件套与 lite 的关系
 
@@ -46,7 +46,7 @@ studio 的资产不是页面，是**互动引擎**——节点带交互与选择
 
 ## 班级状态动作
 
-cohort 正本在 provider 侧车 `learn/cohorts.json`（`GET /cohorts`），studio 是它的编辑面：招生中 → 进行中 → 已结课的状态迁移，开班日期、限额、报名窗口的改写——变更经 provider `PUT /admin/cohorts/{id}` 写回侧车（服务端守卫三态只进不退、逐级迁移，未传字段原样保留），不新开存储。
+cohort 正本在学习云 `Class`（`GET /cohorts` 原样下发），studio 是它的编辑面：招生中 → 进行中 → 已结课的状态迁移，开班日期、限额、报名窗口的改写——变更经 provider `PUT /admin/cohorts/{id}` 透传写回学习云 Class（学习云守卫三态只进不退、逐级迁移，未传字段原样保留），不新开存储。
 
 ## 教学创作空间（优先方向）
 

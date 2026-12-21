@@ -8,8 +8,8 @@ import (
 )
 
 // TestSampleContent_KeyConsistency 合成夹具的键一致性守卫：
-// 内容实体与展示投影都在 cloud/（课程云导出）；examples / cohorts 引用的课程键
-// 必须在课程云键集内，课程 stages 引用的课时必须存在且属于该课程。
+// 内容实体与展示投影（含示例）都在 cloud/（课程云导出）；班级与报名来自学习云导出（learn/classes.json）。
+// 课程 stages 引用的课时必须存在且属于该课程；班级 course 键必须在课程云键集内。
 func TestSampleContent_KeyConsistency(t *testing.T) {
 	base := filepath.Join("..", "..", "..", "..", "tests", "fixtures", "sample-content")
 	read := func(rel string, out any) {
@@ -111,15 +111,15 @@ func TestSampleContent_KeyConsistency(t *testing.T) {
 		}
 	}
 
-	for _, rel := range []string{"course/examples.json", "learn/cohorts.json"} {
-		var list []struct {
-			Course string `json:"course"`
-		}
-		read(rel, &list)
-		for i, row := range list {
-			if _, ok := courseKeys[row.Course]; !ok {
-				t.Fatalf("%s[%d] course=%q 不在课程云键集", rel, i, row.Course)
-			}
+	// 班级来自学习云导出（learn/classes.json）：course 外键必须在课程云键集内。
+	var classes []struct {
+		ID     string `json:"id"`
+		Course string `json:"course"`
+	}
+	read("learn/classes.json", &classes)
+	for i, row := range classes {
+		if _, ok := courseKeys[row.Course]; !ok {
+			t.Fatalf("learn/classes.json[%d] course=%q 不在课程云键集", i, row.Course)
 		}
 	}
 }

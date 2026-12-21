@@ -131,3 +131,30 @@ func TestEnrollAndAdminList(t *testing.T) {
 		t.Fatal("unreachable should error")
 	}
 }
+
+// 班级展示投影（signup / note / sections）随学习云 Class 下发，qtclass 只解码透传。
+func TestListClassesDecodesDisplayProjection(t *testing.T) {
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/classes" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(`[{"id":"c1","course":"demo","name":"首期","status":"recruiting",
+			"signup":{"label":"发邮件报名","href":"mailto:class@example.com"},
+			"note":"招生备注",
+			"sections":[{"label":"安排","items":["第 1 周","第 2 周"]}]}]`))
+	}))
+	t.Cleanup(up.Close)
+
+	rows, err := New(up.URL).ListClasses(context.Background())
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("ListClasses = %+v, err=%v", rows, err)
+	}
+	row := rows[0]
+	if row.Signup == nil || row.Signup.Label != "发邮件报名" || row.Signup.Href != "mailto:class@example.com" {
+		t.Fatalf("signup = %+v", row.Signup)
+	}
+	if row.Note != "招生备注" || len(row.Sections) != 1 || len(row.Sections[0].Items) != 2 {
+		t.Fatalf("note/sections = %q %+v", row.Note, row.Sections)
+	}
+}

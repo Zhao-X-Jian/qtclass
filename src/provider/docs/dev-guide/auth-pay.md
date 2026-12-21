@@ -12,7 +12,7 @@
 
 | 系统 | 仓库 | 在闭环中的角色 |
 |:-----|:-----|:---------------|
-| 课堂云 | `quanttide/qtclass` | 数据面，客户端唯一依赖的服务端；内容实体来自课程云 API（课程云 OSS 为唯一事实源），应用侧侧车与报名在 qtclass OSS |
+| 课堂云 | `quanttide/qtclass` | 数据面，客户端唯一依赖的服务端；只做多云聚合、无自有存储（无侧车）：课程/课时/示例读课程云 API，班级/报名读学习云，任务读众包云 |
 | 身份云 | `quanttide/qtcloud-auth` | 统一登录、JWT 签发、用户与角色 |
 | 支付云 | `quanttide/qtcloud-pay` | 账户账本、下单结算、支付渠道、发券 |
 
@@ -33,8 +33,8 @@ Studio / Site / Lite 客户端
   │ ② 业务请求 Authorization: Bearer <token>，sub 为身份键
   ▼
 qtclass provider（校验 JWT，sub 注入 context）
-  ├─ 内容实体 ──▶ qtcloud-course API（`<base>/qtcloud-course`，唯一事实源在课程云 OSS）
-  ├─ 侧车 ──▶ OSS `qtclass-provider`（course/ learn/）
+  ├─ 课程/课时/示例 ──▶ qtcloud-course API（`<base>/qtcloud-course`，唯一事实源在课程云 OSS）
+  ├─ 班级/报名 ──▶ qtcloud-learn（`<base>/qtcloud-learn`，Class / Enrollment）
   ├─ 任务定义 ──▶ qtcloud-crowd（/tasks?status=published）
   ├─ 身份 ──▶ qtcloud-auth（/userinfo 转发，现已有）
   └─ 钱包 / 订单 / 发券 ──▶ qtcloud-pay（账本、支付、发券）

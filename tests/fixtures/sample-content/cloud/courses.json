@@ -38,6 +38,20 @@
     "modules": [
       "示例模块一",
       "示例模块二"
+    ],
+    "examples": [
+      {
+        "title": "示例游戏",
+        "action": "试玩游戏",
+        "url": "https://demo.example.com/game",
+        "note": "示例说明一，仅用于测试。"
+      },
+      {
+        "title": "示例宣传页",
+        "action": "查看宣传页",
+        "url": "https://demo.example.com/catalog",
+        "note": "示例说明二，仅用于测试。"
+      }
     ]
   },
   {

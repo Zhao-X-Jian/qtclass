@@ -21,14 +21,14 @@ tests/          – 端到端测试
 以 `GET /content` 为例：
 
 1. `cmd/server` 装配：读环境变量（`QTCLASS_API_BASE_URL` 派生课程云与学习云上游）→ 建内容来源 → 挂路由。
-2. `internal/content` 按来源读内容：`dir` 驱动读仓内目录，`oss` 驱动读桶里的对象。
+2. `internal/content` 按上游装配：课程云 HTTP / 本地导出目录读课程与课时（含示例），众包云读任务定义，学习云读班级。
 3. handler 把内容装成一次下发的载荷（`{"version":3,"courses":…}`）返回。
 
-写路径（完成记录回写）走另一条：客户端带 Bearer token → provider 校验 → 原样透传给学习云，课堂端不落库。
+写路径走另一条：客户端带 Bearer token → provider 校验 → 原样透传给学习云（班级与报名），课堂端不落库。
 
 ## 内容来源
 
-课程目录与播放器契约不从代码里来：`internal/content/source.go` 按 `fileKeys` 读固定键的内容文件，开发用目录、生产用桶。改课程内容换内容文件，不重发服务。
+课程目录与查器契约不从代码里来，也不在仓内自存：课程 / 课时 / 示例读课程云（`<API_BASE>/qtcloud-course`），班级与报名读学习云（`<API_BASE>/qtcloud-learn`），任务定义读众包云（`<API_BASE>/qtcloud-crowd`）。qtclass 只聚合，无侧车、无自有存储；本地开发可用 `QTCLASS_CONTENT_DIR` 搭合夹具。
 
 ## 与其他仓的分工
 

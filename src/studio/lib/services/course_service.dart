@@ -8,7 +8,7 @@ import 'provider_config.dart';
 
 /// 课程目录服务 — 课程列表与详情的只读数据源。
 ///
-/// 数据源是 provider 的 `GET /courses`（qtclass provider 聚合课程云实体与侧车）。
+/// 数据源是 provider 的 `GET /courses`（qtclass provider 聚合课程云实体）。
 /// 本服务不打包本地目录副本：拉不到就抛 [CourseServiceException]，由界面提示重试。
 class CourseService {
   static Map<String, Course> _courses = const {};

@@ -1,5 +1,5 @@
-// 班级：学习云实体（不属于课程云，也不属于 qtclass 内容事实源）。
-// 当前由 qtclass-provider 随 /content 下发班级快照；course 复用课程云课程键类型。
+// 班级：学习云实体。
+// 由 qtclass-provider 随 /content 下发（来自学习云 Class）；course 复用课程云课程键类型。
 import type { CourseKey } from 'quanttide-course'
 import { currentContent } from '../services/content'
 

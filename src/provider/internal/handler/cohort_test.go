@@ -1,41 +1,57 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/quanttide/qtclass-provider/internal/content"
+	"github.com/quanttide/qtclass-provider/internal/learn"
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
 )
 
-func newCohortServer(t *testing.T, cohorts string) (http.Handler, string) {
-	t.Helper()
-	dir := t.TempDir()
-	files := map[string]string{
-		"course/examples.json": `[]`,
-		"learn/cohorts.json":   cohorts,
-		"crowd/tasks.json":     `[]`,
-		"cloud/courses.json":   `[]`,
-		"cloud/lessons.json":   `[]`,
-		"cloud/scenes.json":    `[]`,
-		"cloud/criteria.json":  `[]`,
-	}
-	for rel, body := range files {
-		path := filepath.Join(dir, filepath.FromSlash(rel))
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
+// stubLearning 是学习云假实现：记录 UpdateClass 收到的补丁，并按输入模拟 404 / 400 / 409。
+type stubLearning struct {
+	gotID    string
+	gotAuth  string
+	gotPatch learn.ClassPatch
+}
 
+func (s *stubLearning) ListClasses(context.Context) ([]learn.Class, error) { return nil, nil }
+
+func (s *stubLearning) UpdateClass(_ context.Context, id string, patch learn.ClassPatch, auth string) (learn.Class, error) {
+	s.gotID, s.gotPatch, s.gotAuth = id, patch, auth
+	switch {
+	case id == "no-such":
+		return learn.Class{}, &learn.APIError{StatusCode: http.StatusNotFound, Code: "class not found"}
+	case patch.Status != nil && *patch.Status == "paused":
+		return learn.Class{}, &learn.APIError{StatusCode: http.StatusBadRequest, Code: "invalid status"}
+	case patch.Status != nil && *patch.Status == "closed":
+		return learn.Class{}, &learn.APIError{StatusCode: http.StatusConflict, Code: "invalid status transition", ClassStatus: "recruiting"}
+	}
+	row := learn.Class{
+		ID: "demo-a", Course: "c1", Name: "首期", Status: "recruiting", Quota: "免费 3 名",
+		Start:  "旧日期",
+		Signup: &learn.Signup{Label: "发邮件", Href: "mailto:class@example.com"},
+	}
+	if patch.Status != nil {
+		row.Status = *patch.Status
+	}
+	if patch.Quota != nil {
+		row.Quota = *patch.Quota
+	}
+	if patch.Start != nil {
+		row.Start = *patch.Start
+	}
+	return row, nil
+}
+
+func newCohortServer(t *testing.T) (http.Handler, *stubLearning) {
+	t.Helper()
 	roles := map[string]string{"admin-token": "admin", "user-token": ""}
 	auth := http.NewServeMux()
 	auth.HandleFunc("GET /userinfo", func(w http.ResponseWriter, r *http.Request) {
@@ -50,23 +66,12 @@ func newCohortServer(t *testing.T, cohorts string) (http.Handler, string) {
 	up := httptest.NewServer(auth)
 	t.Cleanup(up.Close)
 
-	h := NewCohortHandler(identity.New(up.URL), content.NewDirSource(dir))
+	learning := &stubLearning{}
+	h := NewCohortHandler(identity.New(up.URL), content.NewDirSource(t.TempDir(), learning))
 	mux := http.NewServeMux()
 	mux.HandleFunc("PUT /admin/cohorts/{id}", h.Update)
-	return mux, filepath.Join(dir, "learn", "cohorts.json")
+	return mux, learning
 }
-
-const handlerCohorts = `[
-  {
-    "id": "demo-a",
-    "course": "c1",
-    "name": "首期",
-    "status": "recruiting",
-    "start": "旧日期",
-    "quota": "免费 3 名",
-    "signup": {"label": "发邮件"}
-  }
-]`
 
 func doCohortPut(t *testing.T, h http.Handler, path, authorization, body string) *httptest.ResponseRecorder {
 	t.Helper()
@@ -81,7 +86,7 @@ func doCohortPut(t *testing.T, h http.Handler, path, authorization, body string)
 }
 
 func TestCohortUpdateRequiresAdmin(t *testing.T) {
-	h, _ := newCohortServer(t, handlerCohorts)
+	h, _ := newCohortServer(t)
 
 	if rec := doCohortPut(t, h, "/admin/cohorts/demo-a", "", `{"quota":"x"}`); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("status = %d, want 401", rec.Code)
@@ -91,14 +96,24 @@ func TestCohortUpdateRequiresAdmin(t *testing.T) {
 	}
 }
 
-func TestCohortUpdateWritesBack(t *testing.T) {
-	h, path := newCohortServer(t, handlerCohorts)
+// 写回落学习云 Class：只发请求里出现的字段，响应即学习云班级实体（展示投影随 Class 返回）。
+func TestCohortUpdateDelegatesToLearning(t *testing.T) {
+	h, learning := newCohortServer(t)
 
 	rec := doCohortPut(t, h, "/admin/cohorts/demo-a", "Bearer admin-token",
 		`{"status":"running","quota":"免费 5 名","start":""}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 	}
+	if learning.gotID != "demo-a" || learning.gotAuth != "Bearer admin-token" {
+		t.Fatalf("学习云收到 id=%q auth=%q", learning.gotID, learning.gotAuth)
+	}
+	if learning.gotPatch.Status == nil || *learning.gotPatch.Status != "running" ||
+		learning.gotPatch.Quota == nil || *learning.gotPatch.Quota != "免费 5 名" ||
+		learning.gotPatch.Start == nil || *learning.gotPatch.Start != "" {
+		t.Fatalf("学习云收到补丁 = %+v", learning.gotPatch)
+	}
+
 	var row map[string]any
 	if err := json.Unmarshal(rec.Body.Bytes(), &row); err != nil {
 		t.Fatal(err)
@@ -109,18 +124,13 @@ func TestCohortUpdateWritesBack(t *testing.T) {
 	if _, ok := row["start"]; ok {
 		t.Fatalf("空串应清空 start: %+v", row)
 	}
-
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(raw), `"quota": "免费 5 名"`) || !strings.Contains(string(raw), `"signup"`) {
-		t.Fatalf("落盘内容不对: %s", raw)
+	if row["signup"] == nil {
+		t.Fatalf("学习云返回的展示投影应透传: %+v", row)
 	}
 }
 
 func TestCohortUpdateErrors(t *testing.T) {
-	h, _ := newCohortServer(t, handlerCohorts)
+	h, _ := newCohortServer(t)
 
 	cases := []struct {
 		name   string

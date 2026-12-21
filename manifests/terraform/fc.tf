@@ -1,8 +1,10 @@
 # ============================================================
 # provider（qtclass 学员端集成层）—— 阿里云 FC 3.0 容器部署
-# 内容事实源在课程云、众包云与 OSS 桶 qtclass-provider（按云分组 course/ learn/，运行时读取，
-# 60 秒缓存，不进镜像）；身份校验上游为 qtcloud-auth（QTCLASS_API_BASE_URL 派生）；
-# 班级与报名走学习云；支付代理为 qtcloud-pay（QTCLOUD_PAY_API_BASE + qtcloud-auth 服务账号，未配置则支付路由不可用）。
+# 应用集成层，无自有存储：课程/课时/示例读课程云（<API_BASE>/qtcloud-course）、
+# 班级与报名读学习云（<API_BASE>/qtcloud-learn）、任务定义读众包云（<API_BASE>/qtcloud-crowd）；
+# 身份校验上游为 qtcloud-auth（QTCLASS_API_BASE_URL 派生）；
+# 支付代理为 qtcloud-pay（QTCLOUD_PAY_API_BASE + qtcloud-auth 服务账号，未配置则支付路由不可用）。
+# 禁止侧车：不注入任何 OSS 内容桶/凭证。
 # ============================================================
 
 # FC 默认角色：允许 FC 服务挂载弹性网卡访问 VPC（应用级）
@@ -27,7 +29,7 @@ resource "alicloud_ram_role_policy_attachment" "fc_vpc" {
 
 resource "alicloud_fcv3_function" "this" {
   function_name   = local.app_name_prefix
-  description     = "qtclass 数据面（仓内自持内容 + 身份转发 qtcloud-auth）"
+  description     = "qtclass 数据面（多云聚合，不自持内容）"
   runtime         = "custom-container"
   handler         = "index.handler"
   cpu             = 0.5
@@ -44,9 +46,6 @@ resource "alicloud_fcv3_function" "this" {
 
   environment_variables = {
     QTCLASS_API_BASE_URL = var.api_base_url
-    QTCLASS_OSS_ENDPOINT = "https://oss-${var.region}.aliyuncs.com"
-    # 内容侧车：同桶按云分组（course/ learn/，改内容只传 OSS，不发版）；任务定义读 qtcloud-crowd
-    QTCLASS_CONTENT_BUCKET = alicloud_oss_bucket.provider.bucket
     # 支付代理（qtcloud-pay）：留空则支付路由返回 503，不影响既有接口
     QTCLOUD_PAY_API_BASE        = var.qtcloud_pay_api_base
     QTCLOUD_AUTH_CLIENT_ID      = var.qtcloud_auth_client_id

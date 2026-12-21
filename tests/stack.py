@@ -194,6 +194,7 @@ class Stack:
                 str(self.work / "bin" / "gateway"),
                 "-listen", f"127.0.0.1:{GW_PORT}",
                 "-auth", AUTH_URL,
+                "-learn-fixture", str(QTCLASS_ROOT / "tests" / "fixtures" / "sample-content" / "learn" / "classes.json"),
             ],
         )
         self._wait("gateway", f"{GW_URL}/qtcloud-auth/userinfo")
@@ -208,7 +209,6 @@ class Stack:
             env={
                 "QTCLASS_API_BASE_URL": GW_URL,
                 "LISTEN_ADDR": f"127.0.0.1:{PROV_PORT}",
-                "QTCLASS_STORE_PATH": str(self.store_path),
                 "QTCLASS_CONTENT_DIR": str(QTCLASS_ROOT / "tests" / "fixtures" / "sample-content"),
             },
         )

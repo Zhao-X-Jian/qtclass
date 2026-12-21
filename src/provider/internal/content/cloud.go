@@ -20,14 +20,24 @@ import (
 // 课程内容、上架开关与展示投影的事实源都在课程云。
 type cloudCourse struct {
 	course.Course
-	Online     bool         `json:"online"`
-	Icon       string       `json:"icon,omitempty"`
-	Badge      string       `json:"badge,omitempty"`
-	BadgeClass string       `json:"badgeClass,omitempty"`
-	Difficulty string       `json:"difficulty,omitempty"`
-	Audience   string       `json:"audience,omitempty"`
-	Modules    []string     `json:"modules,omitempty"`
-	Stages     []cloudStage `json:"stages,omitempty"`
+	Online     bool           `json:"online"`
+	Icon       string         `json:"icon,omitempty"`
+	Badge      string         `json:"badge,omitempty"`
+	BadgeClass string         `json:"badgeClass,omitempty"`
+	Difficulty string         `json:"difficulty,omitempty"`
+	Audience   string         `json:"audience,omitempty"`
+	Modules    []string       `json:"modules,omitempty"`
+	Stages     []cloudStage   `json:"stages,omitempty"`
+	Examples   []cloudExample `json:"examples,omitempty"`
+}
+
+// cloudExample 是课程详情页的示例条目（展示投影，随课程云 Course 实体维护）。
+// 下发时由装配层补上 course 键。
+type cloudExample struct {
+	Title  string `json:"title"`
+	Action string `json:"action"`
+	URL    string `json:"url"`
+	Note   string `json:"note"`
 }
 
 type cloudStage struct {

@@ -1,16 +1,15 @@
 // Package content 是内容数据的聚合与装配层。
 //
-// 内容实体与展示投影（Course / Lesson）从课程云读，任务定义从 qtcloud-crowd 读；
-// qtclass 侧只留应用侧侧车：示例、班级展示投影。
-// 侧车事实源在 OSS（桶 qtclass-provider 的 course/ learn/），开发与测试用 QTCLASS_CONTENT_DIR 目录直读。
+// 课程实体与展示投影（课程 / 课时 / 示例）从课程云读，任务定义从 qtcloud-crowd 读，
+// 班级与报名从学习云读；qtclass 只做聚合与装配，不自持内容、不设侧车存储。
 package content
 
 import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"sort"
-	"sync"
 
 	"github.com/quanttide/qtclass-provider/internal/learn"
 	course "github.com/quanttide/quanttide-course-toolkit/packages/go/pkg"
@@ -24,16 +23,15 @@ const ContentVersion = 3
 const lessonStatusPublished = "published"
 
 // Source 是对外下发的契约入口（Studio 目录 / 班级 / 任务 / Lite 载荷）
-// 与班级写回面（管理员工写入侧车 learn/cohorts.json）。
+// 与班级写回面（管理员经学习云更新班级）。
 type Source interface {
 	Courses() ([]byte, error) // GET /courses 的课程目录（Studio 契约）
 	Cohorts() ([]byte, error) // GET /cohorts 的班级载荷
 	Tasks() ([]byte, error)   // GET /tasks 的众包任务定义（不含学员进度）
 	Content() ([]byte, error) // GET /content 的五类装配载荷
 
-	// UpdateCohort 按 id 局部更新一个班级并写回侧车（仅本地目录开发模式使用；
-	// 生产配置了学习云时走 CloudCohortUpdater，不写侧车核心字段）。
-	UpdateCohort(id string, patch CohortPatch) (map[string]any, error)
+	// UpdateCohort 按 id 局部更新一个班级，落学习云 Class。
+	UpdateCohort(ctx context.Context, id string, patch CohortPatch, authorization string) (learn.Class, error)
 }
 
 // ── 下发契约模型 ──
@@ -130,11 +128,19 @@ type rawTask struct {
 	Detail      json.RawMessage `json:"detail"`
 }
 
+type liteExample struct {
+	Course string `json:"course"`
+	Title  string `json:"title"`
+	Action string `json:"action"`
+	URL    string `json:"url"`
+	Note   string `json:"note"`
+}
+
 type litePayload struct {
 	Version      int                 `json:"version"`
 	Courses      []liteCoursePayload `json:"courses"`
 	Cohorts      json.RawMessage     `json:"cohorts"`
-	Examples     json.RawMessage     `json:"examples"`
+	Examples     []liteExample       `json:"examples"`
 	Lessons      []liteLessonPayload `json:"lessons"`
 	Tasks        []liteTask          `json:"tasks"`
 	TaskProgress []liteTaskProgress  `json:"taskProgress"`
@@ -149,44 +155,26 @@ type Learning interface {
 }
 
 type aggregate struct {
-	sidecar  Sidecar
 	cloud    Cloud
 	crowd    Crowd
 	learning Learning
-
-	// writeMu 串行化班级侧车的读改写，避免同进程并发写互相覆盖。
-	writeMu sync.Mutex
 }
 
-// NewAggregate 组合侧车与课程云：内容实体来自课程云，展示与辅助数据来自侧车。
-// 可选传入学习云客户端：配置后班级核心字段以学习云为准，侧车只提供展示投影。
-func NewAggregate(sidecar Sidecar, cloud Cloud, learning ...Learning) Source {
-	return newAggregate(sidecar, cloud, nil, learning...)
+// NewAggregate 组合三个上游：课程云（课程 / 课时 / 示例）、众包云（任务定义）、学习云（班级）。
+// qtclass 只聚合，不自持内容、不设侧车存储。
+func NewAggregate(cloud Cloud, crowd Crowd, learning Learning) Source {
+	return &aggregate{cloud: cloud, crowd: crowd, learning: learning}
 }
 
-// NewAggregateWithCrowd 组合众包任务源：任务定义唯一来自 qtcloud-crowd published 列表，
-// 不设侧车兜底；其余内容口径与 NewAggregate 一致。
-func NewAggregateWithCrowd(sidecar Sidecar, cloud Cloud, crowd Crowd, learning ...Learning) Source {
-	return newAggregate(sidecar, cloud, crowd, learning...)
+// NewDirSource 本地目录聚合源：课程云导出读 dir/cloud，本地众包夹具读 dir/crowd，学习云走传入的客户端。
+func NewDirSource(dir string, learning Learning) Source {
+	return NewDirSourceWithCourse(dir, filepath.Join(dir, "cloud"), learning)
 }
 
-func newAggregate(sidecar Sidecar, cloud Cloud, crowd Crowd, learning ...Learning) Source {
-	var l Learning
-	if len(learning) > 0 {
-		l = learning[0]
-	}
-	return &aggregate{sidecar: sidecar, cloud: cloud, crowd: crowd, learning: l}
-}
-
-func (a *aggregate) read(key string) ([]byte, error) {
-	raw, err := a.sidecar.Read(key)
-	if err != nil {
-		return nil, fmt.Errorf("content: 读侧车 %s: %w", sidecarKeys[key], err)
-	}
-	if len(raw) == 0 {
-		return nil, fmt.Errorf("content: 侧车 %s 是空的", sidecarKeys[key])
-	}
-	return raw, nil
+// NewDirSourceWithCourse 本地目录聚合源：课程云导出目录可单独指定；
+// 众包夹具固定读 contentDir/crowd/tasks.json，学习云走传入的客户端。
+func NewDirSourceWithCourse(contentDir, courseDir string, learning Learning) Source {
+	return NewAggregate(NewDirCloud(courseDir), NewDirCrowd(filepath.Join(contentDir, "crowd")), learning)
 }
 
 func courseKey(c cloudCourse) string {
@@ -212,7 +200,7 @@ func (a *aggregate) Cohorts() ([]byte, error) {
 }
 
 // taskRows 读取任务定义：唯一事实源是 qtcloud-crowd published 列表，
-// 众包不可用时直接报错（上层回 503），不再回落侧车快照。
+// 众包不可用时直接报错（上层回 503），不保留任何副本或回退兜底。
 func (a *aggregate) taskRows() ([]rawTask, error) {
 	if a.crowd == nil {
 		return nil, fmt.Errorf("content: 众包任务源未配置")
@@ -317,23 +305,28 @@ func buildStages(c cloudCourse, lessons []cloudLesson) []studioStage {
 	return stages
 }
 
+// examplesOfCourses 汇总已上架课程的示例（示例条目挂在课程云 Course 实体上）。
+func examplesOfCourses(courses []cloudCourse) []liteExample {
+	out := []liteExample{}
+	for _, c := range courses {
+		if !c.Online {
+			continue
+		}
+		key := courseKey(c)
+		for _, ex := range c.Examples {
+			out = append(out, liteExample{
+				Course: key, Title: ex.Title, Action: ex.Action, URL: ex.URL, Note: ex.Note,
+			})
+		}
+	}
+	return out
+}
+
 // Content 组装 Lite 内容载荷：五类集合一次下发，version 固定 3。
 func (a *aggregate) Content() ([]byte, error) {
 	rawCohorts, err := a.cohortsPayload()
 	if err != nil {
 		return nil, err
-	}
-	rawExamples, err := a.read("examples")
-	if err != nil {
-		return nil, err
-	}
-	for name, raw := range map[string][]byte{
-		"cohorts": rawCohorts, "examples": rawExamples,
-	} {
-		var v any
-		if err := json.Unmarshal(raw, &v); err != nil {
-			return nil, fmt.Errorf("content: 解析 %s: %w", name, err)
-		}
 	}
 	taskRows, err := a.taskRows()
 	if err != nil {
@@ -347,6 +340,7 @@ func (a *aggregate) Content() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	examples := examplesOfCourses(courses)
 
 	liteCourses := []liteCoursePayload{}
 	keyOfCourseID := map[string]string{}
@@ -442,7 +436,7 @@ func (a *aggregate) Content() ([]byte, error) {
 		Version:      ContentVersion,
 		Courses:      liteCourses,
 		Cohorts:      json.RawMessage(rawCohorts),
-		Examples:     json.RawMessage(rawExamples),
+		Examples:     examples,
 		Lessons:      liteLessons,
 		Tasks:        tasks,
 		TaskProgress: taskProgress,

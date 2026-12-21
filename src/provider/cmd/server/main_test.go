@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -12,12 +13,13 @@ import (
 	"github.com/quanttide/qtclass-provider/internal/config"
 )
 
-// startMockUpstream 起一个身份云 mock：/userinfo 透传 Authorization 判定，
-// 与生产部署形态（api.quanttide.com/qtcloud-auth）一致。
+// startMockUpstream 起一个身份云 + 学习云 mock：/userinfo 透传 Authorization 判定，
+// 与生产部署形态（api.quanttide.com/qtcloud-auth）一致；/qtcloud-learn/classes
+// 回放合成夹具（学习云班级导出）。
 func startMockUpstream(t *testing.T) *httptest.Server {
 	t.Helper()
-	auth := http.NewServeMux()
-	auth.HandleFunc("GET /qtcloud-auth/userinfo", func(w http.ResponseWriter, r *http.Request) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /qtcloud-auth/userinfo", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") == "" {
 			w.WriteHeader(http.StatusUnauthorized)
 			_, _ = w.Write([]byte(`{"error":"unauthorized"}`))
@@ -25,7 +27,17 @@ func startMockUpstream(t *testing.T) *httptest.Server {
 		}
 		_, _ = w.Write([]byte(`{"sub":"sub-1","username":"zhangsan","nickname":"张三"}`))
 	})
-	srv := httptest.NewServer(auth)
+	classesPath := filepath.Join("..", "..", "..", "..", "tests", "fixtures", "sample-content", "learn", "classes.json")
+	mux.HandleFunc("GET /qtcloud-learn/classes", func(w http.ResponseWriter, _ *http.Request) {
+		raw, err := os.ReadFile(classesPath)
+		if err != nil {
+			http.Error(w, "classes fixture missing", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(raw)
+	})
+	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	return srv
 }

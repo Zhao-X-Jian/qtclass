@@ -11,6 +11,7 @@
 ### Changed
 
 - 「哪个任务交 Issue、哪个交 PR」的映射从页面组件收敛到任务模型 `submissionKindOf`，组件不再内置任务 slug 名单；校验结果与复制提示合并为一个状态区，读屏不再重复播报
+- 测试夹具与模型注释对齐上游归属：班级取学习云导出（`learn/classes.json`），示例归课程云（示例夹具移入 `src/lite/src/test/fixtures/`），不再有侧车表述
 
 ## [0.6.2-alpha.3] - 2026-12-21
 
