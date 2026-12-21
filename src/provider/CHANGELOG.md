@@ -1,17 +1,21 @@
 # CHANGELOG
 
-## [Unreleased]
+## [0.5.0-alpha.6] - 2026-12-21
 
 ### Breaking
 
-- **彻底移除侧车存储**：删除 OSS 侧车读写（`internal/content/source.go`）、旧侧车写入路径 `UpdateCohort`（原本地目录模式写回 `learn/cohorts.json`）与 `QTCLASS_CONTENT_BUCKET` / `QTCLASS_OSS_ENDPOINT` / `QTCLASS_STORE_*`、阿里云 OSS SDK 依赖；terraform 删除 `qtclass-provider` 桶与 RAM 策略，FC 不再注入 OSS env。部署前须备份并清理桶内对象（`course/examples.json`、`learn/cohorts.json`）
-- 示例改从课程云 `Course.examples` 实体读取并装配（只汇总已上架课程，下发时补 `course` 键）；班级展示投影（`signup` / `note` / `sections`）改由学习云 `Class` 实体下发，`/cohorts` 与 `/content.cohorts` 原样透传——上游字段待课程云 / 学习云补齐
+- **彻底移除侧车存储**：删除 OSS 侧车读写（`internal/content/source.go`）、旧侧车写入路径 `UpdateCohort`（原本地目录模式写回 `learn/cohorts.json`）与 `QTCLASS_CONTENT_BUCKET` / `QTCLASS_OSS_ENDPOINT` / `QTCLASS_STORE_*`、阿里云 OSS SDK 依赖；terraform 删除 `qtclass-provider` 桶与 RAM 策略，FC 不再注入 OSS env
+- 示例改从课程云 `Course.examples` 实体读取并装配（只汇总已上架课程，下发时补 `course` 键）；班级展示投影（`signup` / `note` / `sections`）改由学习云 `Class` 实体下发，`/cohorts` 与 `/content.cohorts` 原样透传——上游字段由课程云 `provider/v0.2.5-alpha.3` 与学习云 `provider/v0.1.0-alpha.14` 提供
 - `PUT /admin/cohorts/{id}` 只走学习云 Class 且返回学习云班级实体；本地目录模式与生产同一路径，不再有侧车回落
 
 ### Changed
 
 - 本地夹具目录只留课程云导出（`cloud/`）与本地众包夹具（`crowd/`）；学习云夹具改名 `learn/classes.json`；删除仓内 `tests/fixtures/content/` 同步快照与 `scripts/migrate-learn-management.py`
 - 文档、注释与 ROADMAP 全面清理侧车表述；`AGENTS.md` 明令禁止侧车（禁止自建 OSS 桶 / 侧车 JSON / 上游副本 / `go:embed`）
+
+### Fixed
+
+- 冷启动与上游抖动后 `/tasks` 与 `/content` 长时间 503：众包失败冷却与缓存 TTL 分开，由 60 秒改为 `upstreamFailureCooldown` 10 秒；传输错误（DNS/TLS 冷启动超时）先重试一次再判失败
 
 ## [0.5.0-alpha.5] - 2026-12-21
 

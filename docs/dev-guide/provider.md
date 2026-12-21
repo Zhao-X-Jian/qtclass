@@ -185,7 +185,7 @@ flowchart TD
 | 课程展示侧车与货架过滤 | 已完成（侧车在 v0.4.5-alpha.1 移除，归课程云实体） |
 | 学习云班级与学生作品接入 | 已完成 |
 | 学习云真实数据替换 lite 静态数据 | 已完成 |
-| 课程示例与班级展示投影归云（原侧车） | 本仓侧车已移除（示例读课程云 `Course.examples`、班级展示读学习云 `Class`）；上游实体字段待课程云 / 学习云补 |
+| 课程示例与班级展示投影归云（原侧车） | 本仓侧车已移除（示例读课程云 `Course.examples`、班级展示读学习云 `Class`）；上游实体字段已由课程云 `provider/v0.2.5-alpha.3` 与学习云 `provider/v0.1.0-alpha.14` 提供 |
 | 播放器 API | 尚未恢复，Studio 暂用本地资产兜底 |
 
 学习云接入按新模型实施，不恢复旧 `Completion`、`criterion_id` 和 `POST /completions` 关联。
