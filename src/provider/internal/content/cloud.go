@@ -129,6 +129,10 @@ func (c *dirCloud) LessonContent(_ context.Context, lessonID string) ([]course.S
 
 const cloudCacheTTL = 60 * time.Second
 
+// upstreamFailureCooldown 是上游失败后的重试间隔。它比缓存 TTL 短得多：
+// 冷启动或上游抖一下之后最多等这么久就会重试，不把一次失败放大成整分钟的 503。
+const upstreamFailureCooldown = 10 * time.Second
+
 type cachedLessonContent struct {
 	scenes    []course.Scene
 	criteria  []course.Criterion

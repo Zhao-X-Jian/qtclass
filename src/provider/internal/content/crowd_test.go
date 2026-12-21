@@ -130,6 +130,63 @@ func TestHTTPCrowd_CachesFailure(t *testing.T) {
 	}
 }
 
+func TestHTTPCrowd_RetriesOnceOnTransportError(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits++
+		if hits == 1 {
+			// 第一次直接断连：客户端读到传输错误，模拟冷启动时 DNS/TLS 未热起来
+			if hj, ok := w.(http.Hijacker); ok {
+				conn, _, err := hj.Hijack()
+				if err == nil {
+					_ = conn.Close()
+				}
+				return
+			}
+		}
+		_, _ = w.Write([]byte(`[` + canonicalCrowdTaskJSON("t1", "任务一") + `]`))
+	}))
+	defer srv.Close()
+
+	crowd := NewHTTPCrowd(srv.URL)
+	rows, err := crowd.PublishedTasks(context.Background())
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("传输错误重试一次后应成功 = (%d, %v)", len(rows), err)
+	}
+	if hits != 2 {
+		t.Fatalf("应重试一次，hits=%d", hits)
+	}
+}
+
+func TestHTTPCrowd_RetriesAfterShortCooldown(t *testing.T) {
+	hits := 0
+	status := http.StatusBadGateway
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits++
+		if status != http.StatusOK {
+			http.Error(w, "down", status)
+			return
+		}
+		_, _ = w.Write([]byte(`[` + canonicalCrowdTaskJSON("t1", "任务一") + `]`))
+	}))
+	defer srv.Close()
+
+	crowd := NewHTTPCrowd(srv.URL)
+	if _, err := crowd.PublishedTasks(context.Background()); err == nil {
+		t.Fatal("上游 502 应报错")
+	}
+	// 冷却过后应重新打上游：冷却远短于缓存 TTL，否则一次抖动会让内容整整一分钟不可用
+	crowd.failedAt = time.Now().Add(-2 * upstreamFailureCooldown)
+	status = http.StatusOK
+	rows, err := crowd.PublishedTasks(context.Background())
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("冷却过后应重试成功 = (%d, %v)", len(rows), err)
+	}
+	if hits != 2 {
+		t.Fatalf("冷却过后应再打一次上游，hits=%d", hits)
+	}
+}
+
 func TestAggregate_CrowdTasksPreferred(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, dir)

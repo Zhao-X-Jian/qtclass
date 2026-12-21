@@ -99,15 +99,16 @@ func (c *HTTPCrowd) PublishedTasks(ctx context.Context) ([]rawTask, error) {
 	if c.cache != nil && time.Since(c.cache.fetchedAt) < c.ttl {
 		return c.cache.tasks, nil
 	}
-	if !c.failedAt.IsZero() && time.Since(c.failedAt) < c.ttl {
+	if !c.failedAt.IsZero() && time.Since(c.failedAt) < upstreamFailureCooldown {
 		return c.staleOr(c.lastErr)
 	}
 	url := c.BaseURL + "/tasks?status=published"
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	resp, err := c.get(ctx, url)
 	if err != nil {
-		return c.failed(err)
+		// 冷启动第一次出网常因 DNS/TLS 尚未热起来而超时：重试一次再判失败，
+		// 不让一次冷启动抖动变成一段不可用。
+		resp, err = c.get(ctx, url)
 	}
-	resp, err := c.HTTP.Do(req)
 	if err != nil {
 		return c.failed(err)
 	}
@@ -127,6 +128,14 @@ func (c *HTTPCrowd) PublishedTasks(ctx context.Context) ([]rawTask, error) {
 	c.failedAt = time.Time{}
 	c.lastErr = nil
 	return tasks, nil
+}
+
+func (c *HTTPCrowd) get(ctx context.Context, url string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	return c.HTTP.Do(req)
 }
 
 func (c *HTTPCrowd) failed(err error) ([]rawTask, error) {
