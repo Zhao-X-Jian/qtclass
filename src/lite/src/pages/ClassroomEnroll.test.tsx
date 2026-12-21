@@ -13,12 +13,12 @@ function stubApi(handlers: { enrollments?: unknown[]; enroll?: () => { status: n
     if (path.endsWith('/userinfo')) {
       return { ok: true, status: 200, json: async () => USERINFO }
     }
-    if (path.endsWith('/enrollments')) {
-      return { ok: true, status: 200, json: async () => ({ enrollments: handlers.enrollments ?? [] }) }
-    }
-    if (path.endsWith('/enroll')) {
+    if (path.endsWith('/classes/demo-programming-1/enrollments')) {
       const res = handlers.enroll?.() ?? { status: 201, body: {} }
       return { ok: res.status < 400, status: res.status, json: async () => res.body }
+    }
+    if (path.endsWith('/enrollments')) {
+      return { ok: true, status: 200, json: async () => ({ enrollments: handlers.enrollments ?? [] }) }
     }
     throw new Error(`未预期的请求：${path}`)
   })
@@ -41,19 +41,34 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('课堂页已报名标志（报名状态回流）', () => {
-  it('已登录且报过名：报了的那张班级卡带「已报名」', async () => {
-    login()
-    stubApi({ enrollments: [{ cohortId: 'demo-programming-1', createdAt: '2026-12-08T00:00:00Z' }] })
+describe('课程页只放课程信息（班级元素已迁到学习页）', () => {
+  it('课程卡只留课名、简介、分级与上线状态', async () => {
+    stubApi({})
     render(<App />)
 
     const card = await screen.findByRole('link', { name: '示例编程 课程主页' })
-    await waitFor(() => expect(within(card).getByText('已报名')).toBeInTheDocument())
-    // 班级状态照常并列显示，报名标志不顶掉它
-    expect(within(card).getByText('招生中')).toBeInTheDocument()
+    expect(within(card).getByRole('heading', { level: 3, name: '示例编程' })).toBeInTheDocument()
+    expect(within(card).getByText('已上线')).toBeInTheDocument()
+    expect(within(card).getByText('入门')).toBeInTheDocument()
+    // 班级行（期名、班级状态、限额）与「已报名」徒标都不在课程卡上
+    expect(within(card).queryByText('已报名')).toBeNull()
+    expect(within(card).queryByText('首期')).toBeNull()
+    expect(within(card).queryByText('招生中')).toBeNull()
   })
 
-  it('未登录：不请求名单，卡上也没有「已报名」', async () => {
+  it('报名入口是一枚「去报名」，点了落到学习页', async () => {
+    stubApi({})
+    render(<App />)
+
+    const entry = await screen.findByRole('link', { name: '去报名' })
+    expect(entry).toHaveAttribute('href', '/learning')
+    fireEvent.click(entry)
+
+    expect(await screen.findByRole('heading', { level: 2, name: '学习' })).toBeInTheDocument()
+    expect(await screen.findByText(/登录后这里列出你报的班/)).toBeInTheDocument()
+  })
+
+  it('未登录：不请求报名名单，卡上也没有「已报名」', async () => {
     const mock = stubApi({})
     render(<App />)
 
@@ -62,31 +77,15 @@ describe('课堂页已报名标志（报名状态回流）', () => {
     expect(mock.mock.calls.some(([url]) => String(url).endsWith('/enrollments'))).toBe(false)
   })
 
-  it('在课程页报完名，返回课堂页卡片立刻带标志（同源名单，不重新拉）', async () => {
+  it('已登录且报过名：名单照拉，但课程卡不再显示「已报名」', async () => {
     login()
-    const mock = stubApi({
-      enrollments: [],
-      enroll: () => ({
-        status: 201,
-        body: {
-          enrollment: { cohortId: 'demo-programming-1', createdAt: '2026-12-08T00:00:00Z' },
-          created: true,
-        },
-      }),
-    })
+    const mock = stubApi({ enrollments: [{ cohortId: 'demo-programming-1', createdAt: '2026-12-08T00:00:00Z' }] })
     render(<App />)
 
-    // 从课堂页点卡进课程页（走路由压栈，返回键才有历史可退）
-    fireEvent.click(await screen.findByRole('link', { name: '示例编程 课程主页' }))
-    fireEvent.click(await screen.findByRole('button', { name: '报名这个班' }))
-    await waitFor(() => expect(screen.getByText('已报名')).toBeInTheDocument())
-
-    // 返回课堂页：同一次登录态里名单还在，标志应直接出现，不重新拉
-    const before = mock.mock.calls.filter(([url]) => String(url).endsWith('/enrollments')).length
-    fireEvent.click(screen.getByRole('button', { name: '返回' }))
     const card = await screen.findByRole('link', { name: '示例编程 课程主页' })
-    await waitFor(() => expect(within(card).getByText('已报名')).toBeInTheDocument())
-    const after = mock.mock.calls.filter(([url]) => String(url).endsWith('/enrollments')).length
-    expect(after).toBe(before)
+    await waitFor(() =>
+      expect(mock.mock.calls.some(([url]) => String(url).endsWith('/enrollments'))).toBe(true),
+    )
+    expect(within(card).queryByText('已报名')).toBeNull()
   })
 })

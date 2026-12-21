@@ -80,7 +80,8 @@ describe('课时详情', () => {
     )
     expect(screen.queryByText('报名条件')).toBeNull()
     expect(document.querySelectorAll('.moduleList').length).toBe(0)
-    expect(screen.getByText(/免费 3~5 名/)).toBeInTheDocument()
+    // 限额、班级状态这类班级元素已从课程卡撤掉，只在课程详情与学习页出现
+    expect(screen.queryByText(/免费 3~5 名/)).toBeNull()
     expect(screen.getByRole('link', { name: '示例创意 课程主页' })).toHaveAttribute(
       'href',
       '/courses/demo-create',

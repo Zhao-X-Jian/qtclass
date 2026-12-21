@@ -12,6 +12,18 @@
 
 - 「哪个任务交 Issue、哪个交 PR」的映射从页面组件收敛到任务模型 `submissionKindOf`，组件不再内置任务 slug 名单；校验结果与复制提示合并为一个状态区，读屏不再重复播报
 
+## [0.6.2-alpha.3] - 2026-12-21
+
+### Changed
+
+- 报名源切学习云：报名与「我报了哪些班」直连 qtcloud-learn（`POST /classes/{id}/enrollments`、`GET /enrollments`），不再经 qtclass-provider 代理；内容服务基址拆成 `CONTENT_API_BASE_URL`（provider，保持不变）与 `LEARN_API_BASE_URL`（学习云，缺省取内容基址同域名下的 `/qtcloud-learn`，可用 `VITE_QTCLOUD_LEARN_API_BASE_URL` 覆盖）
+- 课程页撤掉班级元素：课程卡只留课名、简介、分级与上线状态，报名入口改为一枚「去报名」跳到学习页签
+
+### Added
+
+- 新增「学习」页签（`/learning`），底部导航改为 课程 → 学习 → 实践 → 我的；页内三块——我的班（报名记录）、待续的课时（当前班课程的课时减去学习云进度里的已完成）、我该做的事（任务进展摘要，点卡进任务详情）
+- 新增 `services/progress.ts`：`GET /enrollments/{id}/progress` 读已完成课时、`POST` 同路径标记学完 / 撤销（`done` / `undo`），带单元测试
+
 ## [0.6.2-alpha.2] - 2026-12-21
 
 ### Fixed

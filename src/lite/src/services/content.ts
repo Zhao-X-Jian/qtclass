@@ -8,8 +8,21 @@ import {
 } from '../models/content'
 import { parseContent } from './contentValidation'
 
-export const API_BASE_URL: string =
+/** 内容基址：qtclass-provider（`GET /content`），构建注入 `VITE_QTCLASS_API_BASE_URL` */
+export const CONTENT_API_BASE_URL: string =
   import.meta.env.VITE_QTCLASS_API_BASE_URL ?? 'http://localhost:8080'
+
+/** 学习云基址：报名、报名名单与课时进度直连 qtcloud-learn，缺省取内容基址同域名下的 `/qtcloud-learn` */
+function learnBaseFrom(contentBase: string): string {
+  try {
+    return `${new URL(contentBase).origin}/qtcloud-learn`
+  } catch {
+    return 'https://api.quanttide.com/qtcloud-learn'
+  }
+}
+
+export const LEARN_API_BASE_URL: string =
+  import.meta.env.VITE_QTCLOUD_LEARN_API_BASE_URL ?? learnBaseFrom(CONTENT_API_BASE_URL)
 
 export { ContentError, SUPPORTED_CONTENT_VERSION }
 export type { Content, ContentErrorKind }
@@ -45,7 +58,7 @@ export function setContentForTest(content: Content): void {
 async function fetchContent(): Promise<Content> {
   let resp: Response
   try {
-    resp = await fetch(`${API_BASE_URL}/content`, {
+    resp = await fetch(`${CONTENT_API_BASE_URL}/content`, {
       headers: { Accept: 'application/json' },
     })
   } catch (error) {

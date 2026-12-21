@@ -1,6 +1,6 @@
 // 支付服务：钱包、流水、代金券与课堂消费。身份走后端（Bearer 转 qtclass-provider），
 // 账务与定价全在服务端；本端只做展示与发起请求。
-import { API_BASE_URL } from './content'
+import { CONTENT_API_BASE_URL } from './content'
 
 export interface Money {
   amount: number
@@ -74,7 +74,7 @@ function messageOf(status: number): string {
 }
 
 async function request<T>(path: string, token: string | null, init?: RequestInit): Promise<T> {
-  const resp = await fetch(`${API_BASE_URL}${path}`, {
+  const resp = await fetch(`${CONTENT_API_BASE_URL}${path}`, {
     ...init,
     headers: {
       ...(init?.headers ?? {}),

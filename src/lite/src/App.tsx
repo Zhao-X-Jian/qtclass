@@ -7,6 +7,7 @@ import ContentGate from './components/ContentGate'
 import { EnrollmentProvider } from './components/EnrollmentProvider'
 import Practice from './pages/Practice'
 import Classroom from './pages/Classroom'
+import Learning from './pages/Learning'
 import Mine from './pages/Mine'
 import Profile from './pages/Profile'
 import TaskDetail from './pages/TaskDetail'
@@ -24,6 +25,7 @@ export function AppRoutes() {
     <Routes>
       <Route path={ROUTE_PATHS.practice} element={<Practice />} />
       <Route path={ROUTE_PATHS.classroom} element={<Classroom />} />
+      <Route path={ROUTE_PATHS.learning} element={<Learning />} />
       <Route path={ROUTE_PATHS.mine} element={<Mine />} />
       <Route path={ROUTE_PATHS.profile} element={<Profile />} />
       <Route path={ROUTE_PATHS.taskItem} element={<TaskDetail />} />

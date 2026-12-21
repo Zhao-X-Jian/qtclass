@@ -5,7 +5,7 @@ import App from './App'
 import { installContent, testContent } from './test/content'
 import { setContentForTest } from './services/content'
 
-// 冒烟：三个页签与压入页必须渲染可用。白屏（坏 import、渲染期崩溃、内容定位失败）会在这里失败
+// 冒烟：四个页签与压入页必须渲染可用。白屏（坏 import、渲染期崩溃、内容定位失败）会在这里失败
 // 两把尺标签体系已转至 qtcloud-crowd lite，本仓不再有筛选器与任务书 Markdown
 describe('页面渲染冒烟', () => {
   beforeEach(installContent)
@@ -15,6 +15,7 @@ describe('页面渲染冒烟', () => {
     { path: '/tasks/sample-task-5', text: '示例任务五' },
     { path: '/tasks/sample-task-1', text: '任务背景' },
     { path: '/', text: '示例创意' },
+    { path: '/learning', text: '待续的课时' },
     { path: '/courses/demo-create', text: '阶段一 · 起步' },
     { path: '/mine', text: '登录后展示账号信息' },
     { path: '/mine/feedback', text: '登录后提交反馈' },
@@ -40,21 +41,22 @@ describe('页面渲染冒烟', () => {
     expect(screen.getByText('任务未找到')).toBeInTheDocument()
   })
 
-  it('未知路径重定向到课堂', () => {
+  it('未知路径重定向到课程页', () => {
     window.history.pushState({}, '', '/whatever')
     render(<App />)
     expect(screen.getAllByText('示例创意').length).toBeGreaterThan(0)
   })
 
-  it('顶栏标题与底部三页签', () => {
+  it('顶栏标题与底部四页签（课程 → 学习 → 实践 → 我的）', () => {
     window.history.pushState({}, '', '/')
     render(<App />)
     expect(screen.getByRole('heading', { name: '量潮课堂' })).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: '主导航' })
     expect(nav).toBeInTheDocument()
-    for (const label of ['课堂', '实践', '我的']) {
+    for (const label of ['课程', '学习', '实践', '我的']) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0)
     }
+    expect(nav.querySelectorAll('.tabItem')).toHaveLength(4)
   })
 
   it('深链直达课时：返回回到所属课程主页', async () => {
