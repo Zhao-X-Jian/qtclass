@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-22
+
+### Changed
+
+- 自 `0.5.0-rc.1` 定版为 `0.5.0` 正式版：无代码变更；契约冻结（`/courses` `/cohorts` `/content` version 3 `/healthz` `/me` `/enroll` `/enrollments` `/admin/enrollments` `/admin/cohorts/{id}` 与支付代理），此后对外行为变更按「非破坏性归 `0.5.x`、破坏性归 `0.6.0`」分线
+- 未纳入本版的条件项与待上游项改挂 `0.5.x`：支付渠道异步回调白名单（待 qtcloud-pay F3/T5）、报名校验余额/订单、课堂扣费校验学习云状态、价格字段进 `/content`（`version` v4）、支付配置启动必填（见 ROADMAP 版本计划）
+
 ## [0.5.0-rc.1] - 2026-12-22
 
 ### Changed
