@@ -6,22 +6,14 @@
     "status": "recruiting",
     "quota": "免费 3~5 名",
     "window": "每月 1 日起开放",
-    "apply": "按第 1 课交成品：一份示例成品",
-    "signup": {
-      "label": "发邮件报名",
-      "href": "mailto:demo@example.com"
-    }
+    "apply": "按第 1 课交成品：一份示例成品"
   },
   {
     "id": "demo-office-1",
     "course": "demo-office",
     "name": "首期",
     "status": "recruiting",
-    "start": "示例开班日",
-    "signup": {
-      "label": "发邮件报名",
-      "href": "mailto:demo@example.com"
-    }
+    "start": "示例开班日"
   },
   {
     "id": "demo-intern-1",

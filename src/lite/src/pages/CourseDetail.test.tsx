@@ -58,7 +58,7 @@ describe('课程主页', () => {
     expect(screen.getByText('示例创意 · 第 3 课')).toBeInTheDocument()
   })
 
-  it('招生中班级渲染课时与班级五件套', () => {
+  it('招生中班级渲染课时与班级要素，报名走学习云报名入口', () => {
     window.history.pushState({}, '', '/courses/demo-code')
     render(<App />)
     expect(screen.getByRole('heading', { level: 1, name: '示例编程' })).toBeInTheDocument()
@@ -76,10 +76,7 @@ describe('课程主页', () => {
     expect(screen.queryByText(/报名条件/)).toBeNull()
     expect(screen.queryByText(/按第 1 课交成品/)).toBeNull()
     expect(screen.queryByText('课程介绍')).toBeNull()
-    expect(screen.getByRole('link', { name: /发邮件报名/ })).toHaveAttribute(
-      'href',
-      'mailto:demo@example.com',
-    )
+    expect(screen.getByRole('button', { name: /报名/ })).toBeInTheDocument()
   })
 
   it('已下线课程落到未找到', () => {
@@ -95,8 +92,7 @@ describe('课程主页', () => {
     expect(screen.getByText('招生中')).toBeInTheDocument()
     expect(screen.getByText('开班')).toBeInTheDocument()
     expect(screen.getByText('示例开班日')).toBeInTheDocument()
-    const signup = screen.getByRole('link', { name: /发邮件报名/ })
-    expect(signup).toHaveAttribute('href', 'mailto:demo@example.com')
+    expect(screen.getByRole('button', { name: /报名/ })).toBeInTheDocument()
     expect(screen.queryByText('示例')).toBeNull()
   })
 

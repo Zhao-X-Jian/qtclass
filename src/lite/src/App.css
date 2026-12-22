@@ -913,14 +913,6 @@
   font-size: 0.76rem;
 }
 
-.cohortSignup {
-  display: inline-flex;
-  margin-top: 0.45rem;
-  color: var(--accent);
-  font-size: 0.9rem;
-  text-decoration: none;
-}
-
 /* 分级标题：通识课程 · 大一 */
 .trackHead {
   font-size: 0.94rem;

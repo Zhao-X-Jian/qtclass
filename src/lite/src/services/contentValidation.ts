@@ -103,11 +103,6 @@ function validateCohort(raw: unknown, path: string): void {
   for (const key of ['start', 'quota', 'window', 'apply', 'note']) {
     optionalString(cohort, key, path)
   }
-  if (cohort.signup !== undefined) {
-    const signup = expectObj(cohort.signup, `${path}.signup`)
-    expectString(signup, 'label', `${path}.signup`)
-    expectString(signup, 'href', `${path}.signup`)
-  }
   if (cohort.sections !== undefined) {
     const sections = expectArray(cohort.sections, `${path}.sections`)
     sections.forEach((rawSection, i) => {

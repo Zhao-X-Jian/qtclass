@@ -1,5 +1,6 @@
 // 班级：学习云实体。
 // 由 qtclass-provider 随 /content 下发（来自学习云 Class）；course 复用课程云课程键类型。
+// 报名入口只有一条：学习云报名（`POST /classes/{id}/enrollments`），页面不再展示外部 signup 链接。
 import type { CourseKey } from 'quanttide-course'
 import { currentContent } from '../services/content'
 
@@ -15,7 +16,6 @@ export interface Cohort {
   quota?: string
   window?: string
   apply?: string
-  signup?: { label: string; href: string }
   note?: string
   sections?: { label: string; items: string[] }[]
 }

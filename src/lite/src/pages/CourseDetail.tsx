@@ -119,11 +119,6 @@ function CourseDetail() {
                     {cohort.window}
                   </p>
                 )}
-                {cohort.signup && (
-                  <a className="cohortSignup" href={cohort.signup.href}>
-                    {cohort.signup.label} ›
-                  </a>
-                )}
                 {cohort.status === 'recruiting' &&
                   (enrolled.includes(cohort.id) ? (
                     <p className="cohortEnrolled">已报名</p>
