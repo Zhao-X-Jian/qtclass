@@ -118,6 +118,8 @@
 
 #### `0.5.0-beta.4` — 鉴权与订单收口（规划中）
 
+随本版带上当前 `[Unreleased]` 待发项（`/content` 课时 `sortOrder` 改按课程云 `/lessons` 返回顺序、依赖收口）。
+
 - [ ] 统一 `AuthMiddleware`：既有非只读接口从「逐次回查身份云 `/userinfo`」切换为本地 RS256 验签 + `sub` 注入 context；令牌撤销、过期、错误码与 502 口径同步调整
 - [ ] 既有 `/me`、`/enroll`、`/enrollments`、`/admin/enrollments`、`/admin/cohorts/{id}` 统一接入新鉴权中间件，客户端需重新联调
 - [ ] 清理旧鉴权兼容路径或旧错误码映射
