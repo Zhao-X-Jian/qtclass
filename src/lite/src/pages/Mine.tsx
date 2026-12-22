@@ -80,12 +80,6 @@ function Mine() {
         </Link>
       </div>
 
-      <div className="mineCard">
-        <Link to={ROUTE_PATHS.feedback} className="liteLink">
-          反馈
-        </Link>
-      </div>
-
       {loginOpen && (
         <LoginDialog onClose={() => setLoginOpen(false)} />
       )}

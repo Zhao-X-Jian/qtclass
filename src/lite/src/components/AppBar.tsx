@@ -5,7 +5,7 @@ import { allCourses } from '../models/course'
 import { getLesson } from '../models/lesson'
 
 // 顶部 AppBar（微信式）：页签根页居中标题；压入页（详情/反馈）左侧返回——
-// 有历史可退则弹栈；深链直达课时则回所属课程主页，其余压入页回实践。
+// 有历史可退则弹栈；深链直达课时则回所属课程主页，其余压入页回所属页签根页（我的下压入页回我的，其余回课程页）。
 // 右侧身份条：未登录给「登录」，已登录给头像字，都只跳「我的」页，不在顶栏做登录窗
 function AppBar() {
   const { pathname } = useLocation()
@@ -26,7 +26,7 @@ function AppBar() {
       navigate(coursePath(course.slug))
       return
     }
-    navigate(ROUTE_PATHS.practice)
+    navigate(pathname.startsWith('/mine') ? ROUTE_PATHS.mine : ROUTE_PATHS.classroom)
   }
 
   return (

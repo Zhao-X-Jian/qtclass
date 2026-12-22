@@ -1,6 +1,8 @@
 # 量潮课堂 Lite
 
-学员任务端：微信式外壳——顶部 AppBar「量潮课堂」，底部四页签（课程 / 学习 / 实践 / 我的）；实践页以两把尺（需求的精确程度、验收标准的开放程度）筛选任务书。学员在做，不在看。课程与实训都是任务序列。
+学员课堂端：微信式外壳——顶部 AppBar「量潮课堂」，底部三页签（课程 / 学习 / 我的）。学员在做，不在看。课程与实训都是任务序列。
+
+**实践页已下线**（v0.6.2-beta.1）：底部不再有「实践」页签，`/practice`、旧任务详情 `/tasks/:slug` 与评语页 `/feedback` 一律重定向回课程页；任务模型与提交物链接核对一并移除，provider 也不再下发众包任务（见 provider CHANGELOG `0.5.0-beta.3`）。
 
 Web 形态（不发小程序），React + Vite + TypeScript，与 `src/site` 同构；部署走 `.github/workflows/deploy-lite.yml`（`lite/*` tag → OSS 桶 `qtclass-lite` + CDN `lite.class.quanttide.com`）。
 
@@ -21,24 +23,19 @@ npm test
 ## 结构
 
 ```
-data/lessons/          # 课时内容库（一文件一课时，静态载荷，文字源自教程仓）
 src/
-├── models/task.ts     # 任务契约（Task 形状 + 五状态机）（单一事实源）
 ├── models/lesson.ts   # 课时契约（Lesson 形状 + 步骤块类型）与按课程取已发布课时
-├── pages/             # 页签四页：Classroom（课程清单）/ Learning（报名之后的班与课时）/ Practice（任务书库）/ Mine（个人页骨架）
-│                      # 压入页：TaskDetail（题面 + 题面素材）/ LessonDetail（课时分步正文）/ CourseDetail（课程主页）
-│                      # / Feedback（评语与状态）/ MineFeedback（意见反馈）/ Wallet（我的钱包），隐藏页签
-├── components/        # AppBar / TabBar / Markdown 渲染（GFM）
+├── pages/             # 页签三页：Classroom（课程清单）/ Learning（报名之后的班与课时）/ Mine（个人页骨架）
+│                      # 压入页：LessonDetail（课时分步正文）/ CourseDetail（课程主页）/ MineFeedback（意见反馈）/ Wallet（我的钱包），隐藏页签
+├── components/        # AppBar / TabBar 等
 └── utils/             # frontmatter 解析与剥离
 ```
 
 ## 数据面
 
-契约静态先行：页面只认 `models/task.ts` 的 `Task` 形状，数据源当前为仓内静态载荷；provider v0.2 接通后换数据源，页面不动。提交通道未开放，任务详情只读。
+契约静态先行：页面只认 `models/lesson.ts` 等模型的形状，数据源当前由 provider `GET /content` 下发（课程 / 班级 / 示例 / 课时四类）；provider 版本升级时页面不动。提交通道未开放，课时详情只读。
 
-**实践页 = 货架**：当前上架四本业务平台 Lite 测评任务书（qtdata / qtclass / qtcloud / qtconsult）及小说发行工作室任务书，按六步模板产出（立题、定输入、走步骤、交付物、验收、报酬）。旧任务书（19 篇）已整体下架不复活；加载器、状态机与详情/反馈页均保留。库存侧在 `qtcloud-crowd` lite。
-
-**两把尺标签体系已转出**：需求的精确程度 / 验收标准的开放程度（枚举、frontmatter `tags:` 解析、两排筛选、卡片标注）整体迁至 `qtcloud-crowd` lite——货架只管展示，库存管分类与方法。
+**实践页已下线**：原货架（任务书、两把尺筛选、任务详情、评语页）与任务模型整体移除，`/practice`、`/tasks/:slug`、`/feedback` 重定向回课程页。任务书归 `qtcloud-crowd`，当前不再进入课堂；需要回到课堂时走课程云的课时（如生产实习阶段二）。
 
 课时同理：`data/lessons/` 只放静态载荷，页面只认 `models/lesson.ts` 的 `Lesson` 形状；provider 接通后换数据源，页面不动。课时正文的文字与步骤以教程仓为准，这里只换载体、不改写。
 

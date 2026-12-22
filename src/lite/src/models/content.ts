@@ -1,11 +1,11 @@
 // 课堂内容聚合载荷：provider 一次下发全量，带版本号。
-// 载荷里混有课程云实体与示例（课程 / 课时 / 示例）、学习云数据（班级 / 任务进度）与众包任务书；
+// 载荷里混有课程云实体与示例（课程 / 课时 / 示例）与学习云数据（班级）；
 // 类型只描述课堂 Lite 消费的形状，不改变各数据域的归属。
+// 众包任务面已下线：provider 不再下发 tasks / taskProgress，校验也不认这两个键。
 import type { Course } from './course'
 import type { Cohort } from './cohort'
 import type { Example } from './example'
 import type { Lesson } from './lesson'
-import type { Task, TaskProgress } from './task'
 
 export interface Content {
   version: number
@@ -15,9 +15,6 @@ export interface Content {
   /** 课程云课程实体上的示例 */
   examples: Example[]
   lessons: Lesson[]
-  tasks: Task[]
-  /** 学习云任务进度 */
-  taskProgress: TaskProgress[]
 }
 
 /** 本端能渲染的内容契约版本；服务端版本不认识时不猜字段，页面给提示 */

@@ -25,8 +25,6 @@ function install(lessons: Lesson[]): void {
     cohorts: [],
     examples: [],
     lessons,
-    tasks: [],
-    taskProgress: [],
   } as unknown as Content)
 }
 

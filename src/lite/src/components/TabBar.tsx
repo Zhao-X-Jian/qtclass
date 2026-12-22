@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { TABS, isTabPath, type TabIcon } from '../routes'
 
-// 线性图标：课程=开卷、学习=圈内播放、实践=任务板、我的=人形；当前页着色
+// 线性图标：课程=开卷、学习=圈内播放、我的=人形；当前页着色
 const ICONS: Record<TabIcon, ReactNode> = {
   classroom: (
     <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
@@ -26,27 +26,6 @@ const ICONS: Record<TabIcon, ReactNode> = {
         strokeWidth="1.7"
         strokeLinecap="round"
         strokeLinejoin="round"
-      />
-    </svg>
-  ),
-  practice: (
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-      <rect
-        x="5"
-        y="4.5"
-        width="14"
-        height="16"
-        rx="2"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.7"
-      />
-      <path
-        d="M9 4.5V4a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 4v.5M8.5 10.5h7M8.5 14.5h7"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
       />
     </svg>
   ),

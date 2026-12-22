@@ -34,13 +34,11 @@ describe('内容服务', () => {
     expect(() => currentContent()).toThrow(/尚未装载/)
   })
 
-  it('一次拿全五类数据', async () => {
+  it('一次拿全四类数据', async () => {
     stubFetch(testContent)
     const content = await loadContent()
     expect(content.courses.length).toBe(testContent.courses.length)
     expect(content.lessons.length).toBe(testContent.lessons.length)
-    expect(content.tasks.length).toBe(testContent.tasks.length)
-    expect(content.taskProgress.length).toBe(testContent.taskProgress.length)
     expect(content.cohorts.length).toBe(testContent.cohorts.length)
     expect(content.examples.length).toBe(testContent.examples.length)
   })

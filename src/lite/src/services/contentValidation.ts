@@ -1,5 +1,5 @@
 // 课堂内容载荷的运行时校验（应用侧契约）。
-// 校验深度：顶层对象、版本、六类集合存在性，以及每类元素的必填字段、字段类型、
+// 校验深度：顶层对象、版本、四类集合存在性，以及每类元素的必填字段、字段类型、
 // 枚举值、嵌套对象与数组结构；课时内容按课程云 LessonContent / Scene / Criterion 校验。
 import { LEVELS } from 'quanttide-course'
 import {
@@ -79,7 +79,6 @@ function expectEnum<T extends string>(
 const COHORT_STATUSES = ['recruiting', 'running', 'closed'] as const
 const LESSON_STATUSES = ['draft', 'published'] as const
 const DIFFICULTIES = ['入门', '进阶', '实训'] as const
-const TASK_STATUS_KEYS = ['todo', 'doing', 'submitted', 'returned', 'passed'] as const
 
 function validateCourse(raw: unknown, path: string): void {
   const course = expectObj(raw, path)
@@ -269,30 +268,6 @@ function validateLesson(raw: unknown, path: string): void {
   })
 }
 
-function validateTaskDetail(raw: unknown, path: string): void {
-  const detail = expectObj(raw, path)
-  for (const key of ['business', 'status', 'background', 'deliverable']) {
-    expectString(detail, key, path)
-  }
-  for (const key of ['content', 'inputs', 'acceptance', 'notes']) {
-    expectStringArray(detail, key, path)
-  }
-}
-
-function validateTask(raw: unknown, path: string): void {
-  const task = expectObj(raw, path)
-  for (const key of ['slug', 'title', 'description']) {
-    expectString(task, key, path)
-  }
-  validateTaskDetail(task.detail, `${path}.detail`)
-}
-
-function validateTaskProgress(raw: unknown, path: string): void {
-  const progress = expectObj(raw, path)
-  expectString(progress, 'taskSlug', path)
-  expectEnum(progress, 'status', TASK_STATUS_KEYS, path)
-}
-
 /** 解析课堂内容载荷：版本不认识、集合缺失或元素不合契约就抛 ContentError(kind=parse) */
 export function parseContent(body: unknown): Content {
   if (!isObj(body)) {
@@ -304,14 +279,7 @@ export function parseContent(body: unknown): Content {
   if (body.version !== SUPPORTED_CONTENT_VERSION) {
     fail(`内容版本 ${body.version} 与本端不兼容（本端支持 ${SUPPORTED_CONTENT_VERSION}）`)
   }
-  for (const key of [
-    'courses',
-    'cohorts',
-    'examples',
-    'lessons',
-    'tasks',
-    'taskProgress',
-  ] as const) {
+  for (const key of ['courses', 'cohorts', 'examples', 'lessons'] as const) {
     if (!Array.isArray(body[key])) {
       fail(`内容载荷缺 ${key}`)
     }
@@ -322,9 +290,5 @@ export function parseContent(body: unknown): Content {
     validateExample(item, `examples[${i}]`),
   )
   expectArray(body.lessons, 'lessons').forEach((item, i) => validateLesson(item, `lessons[${i}]`))
-  expectArray(body.tasks, 'tasks').forEach((item, i) => validateTask(item, `tasks[${i}]`))
-  expectArray(body.taskProgress, 'taskProgress').forEach((item, i) =>
-    validateTaskProgress(item, `taskProgress[${i}]`),
-  )
   return body as unknown as Content
 }

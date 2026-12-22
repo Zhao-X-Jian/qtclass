@@ -186,26 +186,4 @@ describe('学习页', () => {
     expect(await screen.findByText(/进度暂时读不到/)).toBeInTheDocument()
     expect(screen.getByText('示例编程第一课')).toBeInTheDocument()
   })
-
-  it('我该做的事：只列未交完的任务，点卡进任务详情', async () => {
-    login()
-    stubApi({ enrollments: [CODE] })
-    render(<App />)
-
-    // 已通过（示例任务五）不再出现在「我该做的事」里
-    await screen.findByText(/待做 2 · 进行 1/)
-    expect(screen.queryByRole('link', { name: '示例任务五 任务详情' })).toBeNull()
-
-    fireEvent.click(await screen.findByRole('link', { name: '示例任务一 任务详情' }))
-    expect(await screen.findByRole('heading', { level: 1, name: '示例任务一' })).toBeInTheDocument()
-  })
-
-  it('任务都交完给收尾空态', async () => {
-    login()
-    stubApi({ enrollments: [CODE] })
-    render(<App />)
-
-    // 夹具里仍有待做 / 进行 / 退回的任务，摘要照常给出计数
-    expect(await screen.findByText(/待做 2 · 进行 1/)).toBeInTheDocument()
-  })
 })

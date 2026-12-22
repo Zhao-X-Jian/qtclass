@@ -124,62 +124,7 @@
 }
 
 
-/* 任务卡（实践页） */
-.todayHint {
-  color: var(--ink-soft);
-  font-size: 0.9rem;
-  margin: 0.8rem 0;
-}
-
-.feedbackCard + .feedbackCard {
-  margin-top: 0.9rem;
-}
-
-.taskStatus {
-  flex-shrink: 0;
-  font-size: 0.78rem;
-  padding: 0.15rem 0.55rem;
-  border-radius: 999px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  color: var(--ink-soft);
-}
-
-.taskStatus.todo,
-.taskStatus.doing {
-  color: var(--amber);
-  border-color: #8a5a1266;
-}
-
-.taskStatus.submitted {
-  color: var(--accent);
-  border-color: var(--accent-line);
-}
-
-.taskStatus.returned {
-  color: var(--red);
-  border-color: #cf222e55;
-}
-
-.taskStatus.passed {
-  color: var(--green);
-  border-color: #1c6b3f55;
-}
-
-.taskDesc {
-  margin: 0.55rem 0 0;
-  color: var(--ink-soft);
-  font-size: 0.94rem;
-  line-height: 1.6;
-}
-
-.feedbackEmpty {
-  font-style: normal;
-}
-
-
-
-/* 任务详情 */
+/* 课时详情：提交通道未接通时的说明 */
 .submitHint {
   margin-top: 2rem;
   padding: 0.7rem 0.9rem;
@@ -995,142 +940,13 @@
 }
 
 
-/* 任务详情：按档案结构逐字段渲染（与 qtcloud-crowd lite 同构） */
+/* 离开页内：返回入口（钱包与反馈页） */
 .backLink {
   display: inline-block;
   margin-bottom: 0.8rem;
   color: var(--accent);
   text-decoration: none;
   font-size: 0.9rem;
-}
-
-.detailCard {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 1.1rem 1.2rem 1.3rem;
-}
-
-.detailHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.8rem;
-}
-
-.detailHead h1 {
-  margin: 0;
-  font-size: 1.15rem;
-}
-
-.detailMetaRow {
-  margin: 0.55rem 0 0;
-  color: var(--ink-soft);
-  font-size: 0.875rem;
-}
-
-.detailSection {
-  margin-top: 1.1rem;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--line);
-}
-
-.detailHeading {
-  margin: 0 0 0.5rem;
-  font-size: 0.95rem;
-}
-
-.detailPara {
-  margin: 0;
-  line-height: 1.65;
-}
-
-.submissionCheck {
-  margin-top: 0.75rem;
-  padding: 0.85rem;
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--ink-soft);
-  font-size: 0.9rem;
-  line-height: 1.6;
-}
-
-.submissionCheck label {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.submissionCheck input {
-  display: block;
-  margin: 0.4rem 0;
-  width: 100%;
-  padding: 0.6rem;
-  font-size: 1rem;
-  background: var(--card);
-  color: var(--ink);
-  border: 1px solid var(--accent-line);
-  border-radius: 6px;
-}
-
-.submissionCheck input[aria-invalid="true"] {
-  border-color: var(--red);
-}
-
-.submissionCopy code {
-  display: block;
-  overflow-wrap: anywhere;
-  color: var(--ink);
-  margin: 0.4rem 0;
-}
-
-.submissionCopy button {
-  background: var(--accent);
-  color: var(--card);
-  border: none;
-  padding: 0.5rem 0.8rem;
-  margin-right: 0.6rem;
-  border-radius: 6px;
-  font: inherit;
-  cursor: pointer;
-}
-
-.detailList {
-  margin: 0;
-  padding-left: 1.15rem;
-  line-height: 1.7;
-}
-
-.detailList li {
-  margin-top: 0.25rem;
-}
-
-.detailList a {
-  color: var(--accent);
-  text-decoration: underline;
-  word-break: break-all;
-}
-
-.checkList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.checkList li {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  margin-top: 0.4rem;
-  line-height: 1.6;
-}
-
-.checkBox {
-  flex-shrink: 0;
-  width: 0.95rem;
-  height: 0.95rem;
-  margin-top: 0.28rem;
-  border: 1.5px solid var(--line);
-  border-radius: 4px;
 }
 
 /* 内容闸门：内容由 provider 下发，装载中给骨架、失败给重试，不白屏 */
@@ -1239,16 +1055,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-.walletEmpty,
-.practiceRewardHint {
+.walletEmpty {
   margin: 0.4rem 0 0;
   color: var(--ink-soft, #8a8a8a);
   font-size: 0.86rem;
-}
-
-.practiceRewardHint a {
-  color: var(--accent);
-  text-decoration: underline;
 }
 
 .lessonConsume {
@@ -1274,7 +1084,7 @@
   font-size: 0.85rem;
 }
 
-/* 学习页：我的班 / 待续的课时 / 我该做的事 三块。列表用行式卡片，与课程栅格区分开 */
+/* 学习页：我的班 / 待续的课时 两块。列表用行式卡片，与课程栅格区分开 */
 .sectionAction {
   flex-shrink: 0;
   padding: 0.35rem 0.8rem;

@@ -1,4 +1,4 @@
-// 内容服务：课堂 Lite 只留壳，课程、班级、示例、课时、任务由 qtclass-provider 下发。
+// 内容服务：课堂 Lite 只留壳，课程、班级、示例、课时由 qtclass-provider 下发。
 // 本仓保留内存缓存、装载与载荷校验；字段归属见 models/content.ts。
 import {
   ContentError,

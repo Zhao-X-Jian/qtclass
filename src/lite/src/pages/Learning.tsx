@@ -12,7 +12,6 @@ import { useEnrollments } from '../components/enrollmentContext'
 import { cohortById, COHORT_STATUS_LABEL } from '../models/cohort'
 import { getCourse } from '../models/course'
 import { publishedLessonsOf } from '../models/lesson'
-import { allTasks, statusLabel, taskStatusOf, TASK_STATUSES, type TaskStatus } from '../models/task'
 import {
   enrollmentIdOf,
   getProgress,
@@ -21,10 +20,7 @@ import {
   type EnrollmentProgress,
 } from '../services/progress'
 import type { Enrollment } from '../services/enrollments'
-import { coursePath, lessonPath, ROUTE_PATHS, taskItemPath } from '../routes'
-
-/** 我该做的事：还没交完的任务（已交等验收与已通过的都不再列） */
-const OPEN_TASK_STATUS: TaskStatus[] = ['todo', 'doing', 'returned']
+import { coursePath, lessonPath, ROUTE_PATHS } from '../routes'
 
 /** 一个班最多先列几个待续课时：AI编程一期有 16 个课时，全铺出来会把页面撑爆 */
 const PENDING_LIMIT = 3
@@ -131,9 +127,7 @@ function ClassPlan({ enrollment }: { enrollment: Enrollment }) {
       {lessons.length === 0 ? (
         <p className="learningEmpty">这一期的课时还没上架</p>
       ) : pendingLessons.length === 0 ? (
-        <p className="learningEmpty">
-          这一期的课时都学完了，去 <Link to={ROUTE_PATHS.practice}>实践页</Link> 接个任务
-        </p>
+        <p className="learningEmpty">这一期的课时都学完了</p>
       ) : (
         <>
           <ul className="learningLessonList">
@@ -171,23 +165,6 @@ function Learning() {
   const { rows } = useEnrollments()
   const enrollments = useMemo(() => newestFirst(rows), [rows])
 
-  // 任务进展：未交完的排在前面（待做 → 进行 → 退回），同类按任务短名稳定排序
-  const tasks = allTasks()
-  const openTasks = tasks
-    .filter((task) => OPEN_TASK_STATUS.includes(taskStatusOf(task.slug)))
-    .sort(
-      (a, b) =>
-        OPEN_TASK_STATUS.indexOf(taskStatusOf(a.slug)) - OPEN_TASK_STATUS.indexOf(taskStatusOf(b.slug)) ||
-        a.slug.localeCompare(b.slug),
-    )
-  const statusSummary = TASK_STATUSES.map((status) => ({
-    label: status.label,
-    count: tasks.filter((task) => taskStatusOf(task.slug) === status.key).length,
-  }))
-    .filter((entry) => entry.count > 0)
-    .map((entry) => `${entry.label} ${entry.count}`)
-    .join(' · ')
-
   return (
     <main>
       <section className="courseSection" aria-labelledby="learning-title">
@@ -221,37 +198,6 @@ function Learning() {
               <ClassPlan key={enrollmentIdOf(row)} enrollment={row} />
             ))}
           </ul>
-        )}
-
-        {/* 我该做的事 */}
-        <h2 className="trackHead">我该做的事</h2>
-        {statusSummary && <p className="learningSummary">{statusSummary}</p>}
-        {openTasks.length === 0 ? (
-          <p className="learningEmpty">
-            任务都交完了，等验收结果；想找新任务去 <Link to={ROUTE_PATHS.practice}>实践页</Link>
-          </p>
-        ) : (
-          <div className="learnGrid">
-            {openTasks.map((task) => (
-              <Link
-                key={task.slug}
-                to={taskItemPath(task.slug)}
-                className="learnCard"
-                aria-label={`${task.title} 任务详情`}
-              >
-                <div className="courseTop">
-                  <h3>{task.title}</h3>
-                  <span className={`taskStatus ${taskStatusOf(task.slug)}`}>
-                    {statusLabel(taskStatusOf(task.slug))}
-                  </span>
-                </div>
-                <p className="summary">{task.description}</p>
-                <span className="courseHomeLink" aria-hidden="true">
-                  任务详情 ›
-                </span>
-              </Link>
-            ))}
-          </div>
         )}
       </section>
     </main>
