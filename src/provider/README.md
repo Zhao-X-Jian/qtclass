@@ -1,16 +1,16 @@
 # qtclass-provider
 
-qtclass 的数据面，应用侧集成层：**只做聚合，不自持内容、不设侧车存储**。**课程 / 课时 / 示例（含展示与编排投影）来自课程云 API**（`<API_BASE>/qtcloud-course`）；**班级（含 `signup` / `note` / `sections` 展示投影）与报名来自学习云**（`<API_BASE>/qtcloud-learn`）；**众包任务定义唯一来自 qtcloud-crowd 的 `published` 任务**（`<API_BASE>/qtcloud-crowd/tasks?status=published`，不可用时回 503）；身份转发 qtcloud-auth。二进制不带内容数据——改内容与展示投影走对应云，不改代码、不发版。
+qtclass 的数据面，应用侧集成层：**只做聚合，不自持内容、不设侧车存储**。**课程 / 课时 / 示例（含展示与编排投影）来自课程云 API**（`<API_BASE>/qtcloud-course`）；**班级（含 `signup` / `note` / `sections` 展示投影）与报名来自学习云**（`<API_BASE>/qtcloud-learn`）；身份转发 qtcloud-auth。二进制不带内容数据——改内容与展示投影走对应云，不改代码、不发版。众包任务面（原 `GET /tasks`、`/content` 的 `tasks` 与 qtcloud-crowd 上游）已随 Lite 实践页下线。
 
 ## 运行
 
 ```bash
-# 生产形态：三个上游都经 API 网关（<API_BASE>/qtcloud-course、qtcloud-learn、qtcloud-crowd）
+# 生产形态：两个上游都经 API 网关（<API_BASE>/qtcloud-course、qtcloud-learn）
 LISTEN_ADDR=:8080 \
 QTCLASS_API_BASE_URL=https://api.quanttide.com \
 go run ./cmd/server
 
-# 开发 / e2e：课程云导出与本地众包夹具走目录（改文件立即生效），学习云仍走上游
+# 开发 / e2e：课程云导出走目录（改文件立即生效），学习云仍走上游
 QTCLASS_CONTENT_DIR=../../tests/fixtures/sample-content go run ./cmd/server
 ```
 
@@ -19,8 +19,8 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/sample-content go run ./cmd/server
 | 变量 | 默认 | 说明 |
 |------|------|------|
 | `LISTEN_ADDR` | `:8080` | 监听地址 |
-| `QTCLASS_API_BASE_URL` | `https://api.quanttide.com` | 网关基址，派生身份云 `qtcloud-auth`、课程云 `qtcloud-course`、众包云 `qtcloud-crowd` 与学习云 `qtcloud-learn` |
-| `QTCLASS_CONTENT_DIR` | 空 | 本地夹具目录（`cloud/` 课程云导出 + `crowd/` 本地众包夹具），配了就用目录、免凭证；只给开发与 e2e |
+| `QTCLASS_API_BASE_URL` | `https://api.quanttide.com` | 网关基址，派生身份云 `qtcloud-auth`、课程云 `qtcloud-course` 与学习云 `qtcloud-learn` |
+| `QTCLASS_CONTENT_DIR` | 空 | 本地夹具目录（`cloud/` 课程云导出），配了就用目录、免凭证；只给开发与 e2e |
 | `QTCLASS_COURSE_DIR` | 空 | 本地课程云导出目录（`courses.json` / `lessons.json`）；配了 `QTCLASS_CONTENT_DIR` 但未配本项时用 `<ContentDir>/cloud` |
 | `QTCLOUD_PAY_API_BASE` | 空 | 支付云基址（如 `https://api.quanttide.com/qtcloud-pay`）；与 qtcloud-auth 服务账号凭据同时配置才启用支付代理 |
 | `QTCLOUD_AUTH_CLIENT_ID` / `QTCLOUD_AUTH_CLIENT_SECRET` | 空 | qtcloud-auth 服务账号凭据，以 `client_credentials` 换取短期服务 JWT；与支付云基址同时配置才启用支付代理 |
@@ -33,9 +33,10 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/sample-content go run ./cmd/server
 |------|------|------|
 | GET | `/courses` | 课程目录契约（`{"courses":[...]}`），Studio 目录与 Lite 共用 |
 | GET | `/cohorts` | 班级载荷：学习云 `GET /classes` 的班级实体（核心字段与展示投影 `signup` / `note` / `sections` 都来自学习云），原样下发 |
-| GET | `/tasks` | 众包任务定义（`{"tasks":[...]}`）：qtcloud-crowd `published` 任务唯一来源，不可用回 503；与 `/content` 的 tasks 同形、不含学员进度 |
-| GET | `/content` | **Lite 内容载荷**：课程、班级、示例、课时、任务一次下发，带 `version`（Lite 按版本判断能否渲染） |
+| GET | `/content` | **Lite 内容载荷**：课程、班级、示例、课时一次下发，带 `version`（Lite 按版本判断能否渲染） |
 | GET | `/healthz` | 健康检查 |
+
+原 `GET /tasks`（众包任务清单）已下线，请求落入未匹配路由（404）。
 
 登录后可用，`Authorization: Bearer <qtcloud-auth 签发的令牌>`：
 
@@ -76,7 +77,8 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/sample-content go run ./cmd/server
 | 课程示例（`examples`：`title` / `action` / `url` / `note`） | 课程云 `Course.examples` | 同上（`/content` 下发时补上 `course` 键） |
 | 课时场景与验收标准 | 课程云 | `/lessons/{id}/scenes`、`/lessons/{id}/criteria` |
 | 班级（核心字段 + `signup` / `note` / `sections` 展示投影）与报名 | 学习云 | `<API_BASE>/qtcloud-learn`（`/classes`、`/enrollments` 等） |
-| 任务定义（`slug` / `title` / `description` / `detail`） | 众包云 | `<API_BASE>/qtcloud-crowd/tasks?status=published`；不可用或不合契约回 503 |
+
+众包任务定义（原 `qtcloud-crowd` 上游）已不再接入。
 
 **课堂上架由课程云控制**（课程云是内容库也是货架开关源）：
 - 课程级：课程云 `Course.online=true` 才进课堂；
@@ -85,7 +87,7 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/sample-content go run ./cmd/server
 
 课程云请求超时 5 秒、缓存 60 秒，拉取失败时用上一份好的（仅内存），从没成功过才 503；学习云读接口 60 秒缓存、失败陈旧降级（仅内存）。上游缺失或为空整体 503，不给半份载荷。班级状态与字段变更走管理员接口 `PUT /admin/cohorts/{id}`（写学习云 Class）。
 
-测试与 e2e 用合成夹具 `../../tests/fixtures/sample-content/`：`cloud/` 是课程云导出（含示例），`learn/` 是学习云导出（班级），`crowd/` 是本地众包夹具。
+测试与 e2e 用合成夹具 `../../tests/fixtures/sample-content/`：`cloud/` 是课程云导出（含示例），`learn/` 是学习云导出（班级）。
 
 ## 存储
 

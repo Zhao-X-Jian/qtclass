@@ -9,11 +9,12 @@ import (
 )
 
 // Config 是服务端全部配置。
-// 上游四个：qtcloud-auth（身份）、qtcloud-course（课程/课时内容实体与展示投影）、
-// qtcloud-learn（班级与报名）、qtcloud-crowd（任务定义）；qtclass 只聚合，不自持内容、不设侧车存储。
+// 上游三个：qtcloud-auth（身份）、qtcloud-course（课程/课时内容实体与展示投影）、
+// qtcloud-learn（班级与报名）；qtclass 只聚合，不自持内容、不设侧车存储。
+// 众包云（qtcloud-crowd）已不再接入：任务面随 Lite 实践页一并下线。
 type Config struct {
 	Addr             string // 监听地址，默认 ":8080"
-	APIBaseURL       string // API 网关基址（QTCLASS_API_BASE_URL），派生身份云 / 课程云 / 学习云 / 众包云
+	APIBaseURL       string // API 网关基址（QTCLASS_API_BASE_URL），派生身份云 / 课程云 / 学习云
 	ContentDir       string // 本地夹具目录（QTCLASS_CONTENT_DIR）：开发与 e2e 直读，为空全走上游 HTTP
 	CourseDir        string // 课程云导出目录（QTCLASS_COURSE_DIR）：本地直读 courses.json / lessons.json；为空时用 ContentDir/cloud
 	PayBaseURL       string // 支付云基址（QTCLOUD_PAY_API_BASE）：留空则支付代理不可用
@@ -50,6 +51,3 @@ func (c *Config) CourseBase() string { return strings.TrimRight(c.APIBaseURL, "/
 
 // LearnBase 学习云基址（班级与报名上游，<base>/qtcloud-learn）。
 func (c *Config) LearnBase() string { return strings.TrimRight(c.APIBaseURL, "/") + "/qtcloud-learn" }
-
-// CrowdBase 众包云基址（任务定义上游，<base>/qtcloud-crowd）。
-func (c *Config) CrowdBase() string { return strings.TrimRight(c.APIBaseURL, "/") + "/qtcloud-crowd" }

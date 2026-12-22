@@ -94,19 +94,15 @@ func TestCohorts(t *testing.T) {
 	}
 }
 
-func TestTasks(t *testing.T) {
+func TestTasksOffline(t *testing.T) {
 	srv := newTestServer(t)
 	resp, err := http.Get(srv.URL + "/tasks")
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer resp.Body.Close() //nolint:errcheck
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("status = %d", resp.StatusCode)
-	}
-	body, _ := io.ReadAll(resp.Body)
-	if !strings.Contains(string(body), `"sample-task-1"`) || !strings.Contains(string(body), `"tasks":[`) {
-		t.Fatalf("tasks body = %.200s", body)
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404", resp.StatusCode)
 	}
 }
 
@@ -142,13 +138,11 @@ func TestContent(t *testing.T) {
 		t.Fatal(err)
 	}
 	var payload struct {
-		Version      int               `json:"version"`
-		Courses      []json.RawMessage `json:"courses"`
-		Cohorts      []json.RawMessage `json:"cohorts"`
-		Examples     []json.RawMessage `json:"examples"`
-		Lessons      []json.RawMessage `json:"lessons"`
-		Tasks        []json.RawMessage `json:"tasks"`
-		TaskProgress []json.RawMessage `json:"taskProgress"`
+		Version  int               `json:"version"`
+		Courses  []json.RawMessage `json:"courses"`
+		Cohorts  []json.RawMessage `json:"cohorts"`
+		Examples []json.RawMessage `json:"examples"`
+		Lessons  []json.RawMessage `json:"lessons"`
 	}
 	if err := json.Unmarshal(body, &payload); err != nil {
 		t.Fatalf("payload is not valid JSON: %v", err)
@@ -156,14 +150,19 @@ func TestContent(t *testing.T) {
 	if payload.Version != 3 {
 		t.Fatalf("version = %d", payload.Version)
 	}
-	// 五类集合一次给全，缺一类页面就少一块
+	// 四类集合一次给全，缺一类页面就少一块
 	for name, n := range map[string]int{
 		"courses": len(payload.Courses), "cohorts": len(payload.Cohorts),
 		"examples": len(payload.Examples), "lessons": len(payload.Lessons),
-		"tasks": len(payload.Tasks), "taskProgress": len(payload.TaskProgress),
 	} {
 		if n == 0 {
 			t.Fatalf("content.%s is empty", name)
+		}
+	}
+	// 众包任务面已下线：/content 不再下发 tasks / taskProgress
+	for _, gone := range []string{`"tasks":`, `"taskProgress":`} {
+		if strings.Contains(string(body), gone) {
+			t.Fatalf("content 载荷不应再含 %s", gone)
 		}
 	}
 	// 课堂货架：只有 online 课程 + published 课时下发（draft 不出现）

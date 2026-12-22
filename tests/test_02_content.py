@@ -16,19 +16,23 @@ def test_content_is_anonymous(http: requests.Session, prov: str) -> None:
 
 
 def test_content_contract(http: requests.Session, prov: str, content: dict) -> None:
-    """五类内容齐全、version=3、有招生中的班。"""
+    """四类内容齐全、version=3、有招生中的班；众包任务面已下线（不再下发 tasks / taskProgress）。"""
     assert content.get("version") == 3, f"version={content.get('version')}"
-    for key in ("courses", "cohorts", "examples", "lessons", "tasks"):
+    for key in ("courses", "cohorts", "examples", "lessons"):
         assert isinstance(content.get(key), list) and content[key], f"{key} 缺失或为空"
+    for gone in ("tasks", "taskProgress"):
+        assert gone not in content, f"{gone} 应已随众包任务面下线"
     recruiting = [c for c in content["cohorts"] if c.get("status") == "recruiting"]
     assert recruiting, "没有招生中的班，报名场景无从谈起"
 
 
 def test_other_public_endpoints(http: requests.Session, prov: str) -> None:
-    """/cohorts、/courses、/tasks、/healthz 同样匿名可读。"""
-    for path in ("/cohorts", "/courses", "/tasks", "/healthz"):
+    """/cohorts、/courses、/healthz 同样匿名可读；/tasks 已下线（404）。"""
+    for path in ("/cohorts", "/courses", "/healthz"):
         resp = http.get(f"{prov}{path}", timeout=20)
         assert resp.status_code == 200, f"GET {path} 期望 200，实得 {resp.status_code}"
+    gone = http.get(f"{prov}/tasks", timeout=20)
+    assert gone.status_code == 404, f"GET /tasks 期望 404，实得 {gone.status_code}"
 
 
 def test_preflight_returns_204(http: requests.Session, prov: str, lite: str) -> None:

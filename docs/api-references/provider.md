@@ -1,6 +1,6 @@
 # Provider API 参考
 
-qtclass provider 的 HTTP 接口清单。qtclass 是客户端唯一依赖的服务端：上游聚合课程云（qtcloud-course）的课程/课时/示例、学习云（qtcloud-learn）的班级与报名、众包云（qtcloud-crowd）的任务定义、身份云（qtcloud-auth）的账号信息，向 Studio / Lite / Site 交付内容契约与报名通道。本服务不设任何独立存储（无侧车）——所有数据以所属云为准。
+qtclass provider 的 HTTP 接口清单。qtclass 是客户端唯一依赖的服务端：上游聚合课程云（qtcloud-course）的课程/课时/示例、学习云（qtcloud-learn）的班级与报名、身份云（qtcloud-auth）的账号信息，向 Studio / Lite / Site 交付内容契约与报名通道。本服务不设任何独立存储（无侧车）——所有数据以所属云为准。众包任务面（`/tasks` 与 `/content` 的 `tasks` / `taskProgress`）已随 Lite 实践页下线。
 
 实现位于 `src/provider`，路由组装见 `src/provider/cmd/server/main.go`；设计决策见 `docs/dev-guide/provider.md`。
 
@@ -8,10 +8,10 @@ qtclass provider 的 HTTP 接口清单。qtclass 是客户端唯一依赖的服�
 
 - 请求与响应均为 JSON；错误响应统一为 `{"error":"..."}`（个别接口附带补充字段，见各接口）；
 - 状态码：200 成功、201 新建、400 参数非法、401 未认证、403 无权限、404 资源不存在、409 状态冲突、500 服务端错误、502 身份上游不可用、503 内容不可用；
-- 认证：只读接口（`/courses` `/content` `/cohorts` `/tasks`）与 `/healthz` 无需认证。
+- 认证：只读接口（`/courses` `/content` `/cohorts`）与 `/healthz` 无需认证。
 - 认证：`/me` `/enroll` `/enrollments` `/admin/enrollments` `/admin/cohorts/{id}` 以及支付代理路由（`/wallet*` `/orders` `/pay*` `/admin/wallet/*`）需 Bearer 令牌，其中 `/admin/*` 需 `role=admin`。
-- 上游：`QTCLASS_API_BASE_URL` 派生身份云 `<base>/qtcloud-auth`、课程云 `<base>/qtcloud-course`、众包云 `<base>/qtcloud-crowd`、学习云 `<base>/qtcloud-learn`。
-- 内容来源：本地夹具用 `QTCLASS_CONTENT_DIR`（`cloud/` 课程云导出 + `crowd/` 本地众包夹具）；生产课程云 / 学习云 / 众包云均经 `QTCLASS_API_BASE_URL` 派生上游读取。qtclass 不存副本、无侧车。任务定义唯一来自 `qtcloud-crowd` 的 `published` 任务（超时 5 秒、传输错误重试一次、缓存 60 秒、失败冷却 10 秒），不可用时 `/tasks` 与 `/content` 回 503。
+- 上游：`QTCLASS_API_BASE_URL` 派生身份云 `<base>/qtcloud-auth`、课程云 `<base>/qtcloud-course`、学习云 `<base>/qtcloud-learn`。
+- 内容来源：本地夹具用 `QTCLASS_CONTENT_DIR`（`cloud/` 课程云导出）；生产课程云 / 学习云均经 `QTCLASS_API_BASE_URL` 派生上游读取。qtclass 不存副本、无侧车。
 - 学习云读接口：60 秒缓存、超时 5 秒、失败陈旧降级。
 
 ## 内容接口（只读，无需认证）
@@ -72,7 +72,7 @@ Studio 课程列表的数据源形态。课程与课时实体（含展示字段�
 GET /content
 ```
 
-Lite 页面的内容载荷——课程、班级、示例、课时、任务定义与学员任务进度一次拿全（`cohorts` 来自学习云 `GET /classes`；`taskProgress` 当前为静态 `todo` 快照）：
+Lite 页面的内容载荷——课程、班级、示例、课时四类一次拿全（`cohorts` 来自学习云 `GET /classes`）：
 
 ```json
 {
@@ -146,16 +146,7 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务定义
       "tip": "……",
       "foot": "……"
     }
-  ],
-  "tasks": [
-    {
-      "slug": "trial-qtdata-lite",
-      "title": "测评：量潮数据 Lite",
-      "description": "……",
-      "detail": { "business": "……", "status": "待认领", "background": "……", "content": [], "inputs": [], "deliverable": "……", "acceptance": [], "notes": [] }
-    }
-  ],
-  "taskProgress": [{ "taskSlug": "trial-qtdata-lite", "status": "todo" }]
+  ]
 }
 ```
 
@@ -164,9 +155,9 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务定义
 - `version`：内容载荷契约版本，当前 `3`；Lite 按它判断能否渲染，版本不认识时页面给提示，不猜字段；
 - `courses` / `lessons`：按白名单装配（见下）；课堂课程/课时带自身 `id` 与课程云来源 `sourceCourseId` / `sourceLessonId`；
 - `courses[].description`：课程简介，取自课程云 `Course.description`；`courses[].summary` 是兼容旧 Lite 的别名，值相同；
-- `cohorts`：学习云 `GET /classes` 的班级实体（核心字段与展示投影 `signup` / `note` / `sections` 都来自学习云）原样下发；`taskProgress` 当前默认 `todo`；
-- `examples`：课程云 `Course.examples` 实体的展示投影（装配时补上 `course` 键，只汇总已上架课程）；`tasks` 是众包（qtcloud-crowd）任务定义（`published` 唯一来源），不包含学员进度；
-- `TaskDetail.status` 是任务业务状态（如「待认领」），不是学员进度 `TaskStatus`。
+- `cohorts`：学习云 `GET /classes` 的班级实体（核心字段与展示投影 `signup` / `note` / `sections` 都来自学习云）原样下发；
+- `examples`：课程云 `Course.examples` 实体的展示投影（装配时补上 `course` 键，只汇总已上架课程）。
+- 众包任务面已下线：载荷不再有 `tasks` / `taskProgress`（两个键均已移除）。
 
 组装规则（课堂货架白名单）：
 
@@ -202,27 +193,6 @@ GET /cohorts
 
 - 报名守卫由学习云按 `id` 与 `status` 判定（见 `POST /enroll`），其余字段透传给客户端；
 - `status` 为 `recruiting` 的班才可报名；三态取值 `recruiting` / `running` / `closed`。
-
-### 众包任务清单
-
-```http
-GET /tasks
-```
-
-任务定义（唯一取自 qtcloud-crowd `GET /tasks?status=published`；不可用/不合约时返回 503），按 qtclass 任务书契形（`slug/title/description/detail`），与 `/content` 的 `tasks` 同形；不含学员进度（进度不在此接口）：
-
-```json
-{
-  "tasks": [
-    {
-      "slug": "trial-qtdata-lite",
-      "title": "测评：量潮数据 Lite",
-      "description": "……",
-      "detail": { "business": "……", "status": "待认领", "background": "……", "content": [], "inputs": [], "deliverable": "……", "acceptance": [], "notes": [] }
-    }
-  ]
-}
-```
 
 ## 身份与报名（需认证）
 

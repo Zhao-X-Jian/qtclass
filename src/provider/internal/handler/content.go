@@ -24,7 +24,7 @@ func (h *ContentHandler) List(w http.ResponseWriter, _ *http.Request) {
 	h.serve(w, h.src.Courses)
 }
 
-// Content GET /content：Lite 内容载荷——课程、班级、示例、课时、任务一次拿全。
+// Content GET /content：Lite 内容载荷——课程、班级、示例、课时一次拿全。
 // 带 version 字段，Lite 按版本决定能否渲染；数据不同步时给提示而不是猜字段。
 func (h *ContentHandler) Content(w http.ResponseWriter, _ *http.Request) {
 	h.serve(w, h.src.Content)
@@ -33,12 +33,6 @@ func (h *ContentHandler) Content(w http.ResponseWriter, _ *http.Request) {
 // Cohorts GET /cohorts：班级载荷（招生状态、限额、报名窗口与入口）。
 func (h *ContentHandler) Cohorts(w http.ResponseWriter, _ *http.Request) {
 	h.serve(w, h.src.Cohorts)
-}
-
-// Tasks GET /tasks：众包任务定义（slug / title / description / detail），
-// 不含学员进度；与 /content 的 tasks 同形，给只需任务清单的客户端减负。
-func (h *ContentHandler) Tasks(w http.ResponseWriter, _ *http.Request) {
-	h.serve(w, h.src.Tasks)
 }
 
 func (h *ContentHandler) serve(w http.ResponseWriter, load func() ([]byte, error)) {

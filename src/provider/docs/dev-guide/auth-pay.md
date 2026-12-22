@@ -35,7 +35,6 @@ Studio / Site / Lite 客户端
 qtclass provider（校验 JWT，sub 注入 context）
   ├─ 课程/课时/示例 ──▶ qtcloud-course API（`<base>/qtcloud-course`，唯一事实源在课程云 OSS）
   ├─ 班级/报名 ──▶ qtcloud-learn（`<base>/qtcloud-learn`，Class / Enrollment）
-  ├─ 任务定义 ──▶ qtcloud-crowd（/tasks?status=published）
   ├─ 身份 ──▶ qtcloud-auth（/userinfo 转发，现已有）
   └─ 钱包 / 订单 / 发券 ──▶ qtcloud-pay（账本、支付、发券）
 ```

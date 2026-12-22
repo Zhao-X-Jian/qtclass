@@ -22,7 +22,7 @@ variable "image" {
 }
 
 variable "api_base_url" {
-  description = "上游 API 网关基址（QTCLASS_API_BASE_URL）：课程云、众包云与学习云分别派生 /qtcloud-course、/qtcloud-crowd、/qtcloud-learn"
+  description = "上游 API 网关基址（QTCLASS_API_BASE_URL）：课程云与学习云分别派生 /qtcloud-course、/qtcloud-learn"
   type        = string
   default     = "https://api.quanttide.com"
 }

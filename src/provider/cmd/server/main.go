@@ -33,9 +33,10 @@ func main() {
 	}
 }
 
-// buildRouter 组装路由。课程 / 课时 / 示例从课程云读取，任务定义从众包云读取，
-// 班级与报名来自学习云（<API_BASE>/qtcloud-learn）；身份校验转发 qtcloud-auth。
+// buildRouter 组装路由。课程 / 课时 / 示例从课程云读取，班级与报名来自学习云
+// （<API_BASE>/qtcloud-learn）；身份校验转发 qtcloud-auth。
 // qtclass 只聚合，不自持内容、不设侧车存储；本地与 e2e 用 QTCLASS_CONTENT_DIR 目录夹具。
+// 众包任务面（GET /tasks 与 /content 的 tasks）已下线。
 func buildRouter(cfg *config.Config) (*server.App, error) {
 	learnClient := learn.New(cfg.LearnBase())
 	src := contentSource(cfg, learnClient)
@@ -53,10 +54,9 @@ func buildRouter(cfg *config.Config) (*server.App, error) {
 
 	app := server.New()
 
-	// 内容（课程云 / 众包云 / 学习云三个上游；本地目录夹具只给开发与测试）
+	// 内容（课程云与学习云两个上游；本地目录夹具只给开发与测试）
 	app.Handle("GET /courses", contentHandler.List)
 	app.Handle("GET /cohorts", contentHandler.Cohorts)
-	app.Handle("GET /tasks", contentHandler.Tasks)
 	app.Handle("GET /content", contentHandler.Content)
 
 	// 身份（唯一上游：qtcloud-auth）
@@ -96,17 +96,15 @@ func buildRouter(cfg *config.Config) (*server.App, error) {
 }
 
 // contentSource 选上游读取面：
-//   - 本地 / e2e：QTCLASS_CONTENT_DIR 直读本地夹具（课程云导出与本地众包夹具，缺省走 ContentDir/cloud），学习云仍走 <API_BASE>/qtcloud-learn
-//   - 生产：课程云走 <API_BASE>/qtcloud-course，众包任务走 <API_BASE>/qtcloud-crowd，学习云走 <API_BASE>/qtcloud-learn
+//   - 本地 / e2e：QTCLASS_CONTENT_DIR 直读本地夹具（课程云导出，缺省走 ContentDir/cloud），学习云仍走 <API_BASE>/qtcloud-learn
+//   - 生产：课程云走 <API_BASE>/qtcloud-course，学习云走 <API_BASE>/qtcloud-learn
 func contentSource(cfg *config.Config, learning content.Learning) content.Source {
 	if cfg.ContentDir != "" {
 		cloudDir := cfg.CourseDir
 		if cloudDir == "" {
 			cloudDir = filepath.Join(cfg.ContentDir, "cloud")
 		}
-		return content.NewDirSourceWithCourse(cfg.ContentDir, cloudDir, learning)
+		return content.NewDirSourceWithCourse(cloudDir, learning)
 	}
-	return content.NewAggregate(
-		content.NewHTTPCloud(cfg.CourseBase()), content.NewHTTPCrowd(cfg.CrowdBase()), learning,
-	)
+	return content.NewAggregate(content.NewHTTPCloud(cfg.CourseBase()), learning)
 }

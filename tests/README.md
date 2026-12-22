@@ -10,7 +10,7 @@ qtclass 仓的测试。按「验什么」分三层，越往下越慢、越接近
 
 ## 测试数据
 
-测试与 e2e 一律使用合成夹具 `tests/fixtures/sample-content/`（字段形状照内容契约，不含线上内容、真实站点或真实链接；`cloud/` 课程云导出、`learn/` 学习云导出、`crowd/` 本地众包夹具）。仓内不再有内容同步快照：qtclass 无侧车存储，内容都在所属云。
+测试与 e2e 一律使用合成夹具 `tests/fixtures/sample-content/`（字段形状照内容契约，不含线上内容、真实站点或真实链接；`cloud/` 课程云导出、`learn/` 学习云导出）。仓内不再有内容同步快照：qtclass 无侧车存储，内容都在所属云。
 
 ## 端到端场景
 
@@ -27,7 +27,7 @@ E2E_KEEP=1 python3 -m pytest            # 失败排查：保留工作目录与�
 | 场景 | 验什么 | 文件 |
 |------|--------|------|
 | 01 | 注册拿真 RS256 token → 用它取 `/userinfo` 得 `sub` → provider `/me` 认同一 token | `test_01_register.py` |
-| 02 | 匿名可取内容；五类齐全且 `version=3`；预检放行 `Authorization` | `test_02_content.py` |
+| 02 | 匿名可取内容；四类齐全且 `version=3`；预检放行 `Authorization` | `test_02_content.py` |
 | 03 | 无凭据 401 / 假 token 401 且不落记录 / 真 token 201 / 重复报名 200 幂等 / 名单 / 未知班 404 / 非招生中 409 | `test_03_enroll.py` |
 | 04 | 重启 provider 后名单不变（验的是落盘，不是内存） | `test_04_persist.py` |
 | 05 | 浏览器里点「报名这个班」→ 页面变「已报名」且 provider 真落了记录；未登录访客只给登录入口 | `test_05_lite_click.py` |

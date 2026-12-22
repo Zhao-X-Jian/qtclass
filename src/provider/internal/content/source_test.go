@@ -38,7 +38,7 @@ func fixtureLearning(t *testing.T) *fakeLearning {
 	return &fakeLearning{classes: classes}
 }
 
-func TestDirSourceServesThreeEndpoints(t *testing.T) {
+func TestDirSourceServesEndpoints(t *testing.T) {
 	src := NewDirSource(fixtureDir(t), fixtureLearning(t))
 
 	courses, err := src.Courses()
@@ -60,38 +60,33 @@ func TestDirSourceServesThreeEndpoints(t *testing.T) {
 		t.Fatalf("cohorts 应带学习云下发的展示投影: %.200s", cohorts)
 	}
 
-	tasks, err := src.Tasks()
-	if err != nil {
-		t.Fatalf("Tasks: %v", err)
-	}
-	if !strings.Contains(string(tasks), `"sample-task-1"`) || !strings.Contains(string(tasks), `"tasks":[`) {
-		t.Fatalf("tasks 缺任务: %.200s", tasks)
-	}
-
 	body, err := src.Content()
 	if err != nil {
 		t.Fatalf("Content: %v", err)
 	}
 	for _, want := range []string{
 		`"version":3`, `"courses":`, `"cohorts":`, `"examples":`, `"lessons":`,
-		`"tasks":`, `"taskProgress":`, `"sourceCourseId":"demo-create"`, `"sourceLessonId":"create-01-one"`,
+		`"sourceCourseId":"demo-create"`, `"sourceLessonId":"create-01-one"`,
 		`"content":{"id":"create-01-one","courseId":"demo-create","title":"示例创意第一课","description":"示例创意第一课描述","status":"published","criteria":["create-01-one-c1"]}`,
 		`"scenes":[{`, `"criteria":[{`,
 		`"examples":[{"course":"demo-code","title":"示例游戏","action":"试玩游戏","url":"https://demo.example.com/game","note":"示例说明一，仅用于测试。"}`,
-		`"tasks":[{"slug":"sample-task-1","title":"示例任务一","description":"示例任务一摘要","detail":`,
-		`"taskProgress":[{"taskSlug":"sample-task-1","status":"todo"}`,
 	} {
 		if !strings.Contains(string(body), want) {
 			t.Fatalf("content 载荷缺 %s", want)
 		}
 	}
+	// 众包任务面已下线：载荷里不应再有 tasks / taskProgress
+	for _, gone := range []string{`"tasks":`, `"taskProgress":`} {
+		if strings.Contains(string(body), gone) {
+			t.Fatalf("content 载荷不应再含 %s: %.400s", gone, body)
+		}
+	}
 }
 
-// writeFixture 写一组最小可用的课程云导出 + 本地众包测试夹具。
+// writeFixture 写一组最小可用的课程云导出夹具。
 func writeFixture(t *testing.T, dir string) {
 	t.Helper()
 	files := map[string]string{
-		"crowd/tasks.json":    `[{"slug":"t1","title":"任务一","description":"摘要","status":"doing","detail":{"business":"b","status":"s","background":"bg","content":[],"inputs":[],"deliverable":"d","acceptance":[],"notes":[]}}]`,
 		"cloud/courses.json":  `[{"id":"c1","title":"课程一","name":"c1","level":"通识","description":"简介","online":true,"icon":"📁","difficulty":"入门","modules":["示例模块一"]}]`,
 		"cloud/lessons.json":  `[{"title":"课时一","id":"l1","courseId":"c1","content":"","status":"published","liteId":"l1","description":"课时描述","kicker":"第 1 课","steps":[{"num":1,"title":"第一步","do":"","blocks":[]}]}]`,
 		"cloud/scenes.json":   `[{"id":"s1","lessonId":"l1","title":"场景一","slug":"s1","body":"场景正文","choices":[],"sortOrder":1}]`,

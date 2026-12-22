@@ -1,6 +1,6 @@
 # qtclass 与课程云、学习云的关联设计
 
-2026-12-21 更新：qtclass **不再有任何侧车存储**（无自有 OSS 桶、无侧车 JSON、无内嵌内容）——课程 / 课时 / 示例归课程云，班级（含展示投影）与报名归学习云，任务定义归众包云。qtclass 只经 API 聚合下发。
+2026-12-21 更新：qtclass **不再有任何侧车存储**（无自有 OSS 桶、无侧车 JSON、无内嵌内容）——课程 / 课时 / 示例归课程云，班级（含展示投影）与报名归学习云。qtclass 只经 API 聚合下发。2026-12-22 更新：众包任务面（`GET /tasks`、`/content` 的 `tasks` / `taskProgress` 与 qtcloud-crowd 上游）已随 Lite 实践页一起下线。
 
 ## 一、领域职责
 
@@ -37,11 +37,9 @@ flowchart TD
     end
 
     AUTH["qtcloud-auth · JWT 签发 / role 判定"]
-    CROWD["qtcloud-crowd · 任务定义 published"]
 
     PC -- "GET /courses · /lessons · /lessons/{id}/scenes · /criteria · 超时 5s · 缓存 60s" --> PQ
     PL -- "GET /classes · /enrollments · 超时 5s · 缓存 60s" --> PQ
-    CROWD -- "GET /tasks?status=published · 超时 5s · 缓存 60s" --> PQ
     AUTH -- "GET /userinfo" --> PQ
 
     PQ --> STUDIO["Studio · 目录与编排"]
@@ -57,12 +55,13 @@ qtclass provider 通过 `<API_BASE>/qtcloud-course` 读取，不直接访问课�
 
 ### 读链路
 
-| qtclass 端点 | 课程云来源 | 学习云来源 | 众包云来源 |
-|---|---|---|---|
-| `GET /courses` | `/courses` + `/lessons`（含展示与编排字段） | — | — |
-| `GET /tasks` | — | — | `/tasks?status=published`（唯一来源，不含学员进度） |
-| `GET /content` | `/courses` + `/lessons`（含展示投影与 `examples`）+ `/lessons/{id}/scenes` + `/lessons/{id}/criteria` | `/classes` | `/tasks?status=published` |
-| `GET /cohorts` | — | `/classes`（原样下发） | — |
+| qtclass 端点 | 课程云来源 | 学习云来源 |
+|---|---|---|
+| `GET /courses` | `/courses` + `/lessons`（含展示与编排字段） | — |
+| `GET /content` | `/courses` + `/lessons`（含展示投影与 `examples`）+ `/lessons/{id}/scenes` + `/lessons/{id}/criteria` | `/classes` |
+| `GET /cohorts` | — | `/classes`（原样下发） |
+
+众包上游 `qtcloud-crowd` 不再接入：原 `GET /tasks` 与 `/content` 的 `tasks` / `taskProgress` 随 Lite 实践页一起下线。
 
 内容读取面二选一：生产走 `<API_BASE>/qtcloud-course` 的 HTTP，本地与 e2e 走 `QTCLASS_COURSE_DIR` 目录直读（缺省 `<ContentDir>/cloud`）。学习云始终走 `<API_BASE>/qtcloud-learn`（测试用 mock 上游）。qtclass 不保留任何上游副本。
 
@@ -73,7 +72,6 @@ qtclass provider 通过 `<API_BASE>/qtcloud-course` 读取，不直接访问课�
 | 课程云请求 | 超时 5 秒，成功缓存 60 秒 |
 | 课程云拉取失败 | 用上一份好的（内存里的陈旧降级）；**从没成功过才 503**，不把上游失联伪装成内容不存在 |
 | 学习云读接口 | 超时 5 秒、60 秒缓存、失败陈旧降级（仅内存） |
-| 众包任务请求 | 超时 5 秒，传输错误（DNS/TLS 冷启动等）重试一次；成功缓存 60 秒，失败冷却 10 秒——冷却远短于缓存 TTL，一次抖动不会变成整分钟的 503 |
 
 ## 三、学习云：班级与学生作品
 
@@ -99,7 +97,7 @@ qtclass provider 通过 `<API_BASE>/qtcloud-course` 读取，不直接访问课�
 
 ## 四、qtclass：应用侧集成
 
-qtclass provider 聚合课程云、学习云与众包云，服务 Studio / Lite / Site，保持客户端单依赖。**qtclass 不设任何自有存储或侧车**。
+qtclass provider 聚合课程云与学习云，服务 Studio / Lite / Site，保持客户端单依赖。**qtclass 不设任何自有存储或侧车**。众包任务面已下线（不读 qtcloud-crowd、不设 `/tasks`）。
 
 原应用侧 OSS 桶 `qtclass-provider`（`course/examples.json`、`learn/cohorts.json`）已停用清理：
 
@@ -116,7 +114,7 @@ qtclass provider 聚合课程云、学习云与众包云，服务 Studio / Lite 
 | 课时展示投影（liteId / kicker / phase / lede / steps / tip / foot / type / duration）与课时顺序（课程阶段 `stages` → `sortOrder`） | 课程云 | `Lesson` 实体（`lessons.json`） | 课程云写入面，`role=admin` |
 | 上架开关（`Course.online` / `Lesson.status`） | 课程云 | `courses.json` / `lessons.json` | 课程云写入面 |
 | 班级核心字段与展示投影（signup / note / sections）、报名 | 学习云 | 学习云 Class / Enrollment | 学习云写入面（qtclass 透传管理员接口） |
-| 众包任务 | qtcloud-crowd | 众包云数据（`published` 任务） | 众包 provider API；教师/运营写众包任务 |
+| 众包任务（已下线） | qtcloud-crowd | 众包云数据（`published` 任务） | 众包 provider API；教师/运营写众包任务（qtclass 已不接入） |
 
 课程与课时的展示投影直接挂在课程云实体上，不存在跨文件外键；课程 `stages[].lessonIds` 必须指向本课程的课时（由 qtclass 一致性守卫与课程云写入面共同约束）。
 
@@ -127,7 +125,7 @@ qtclass provider 聚合课程云、学习云与众包云，服务 Studio / Lite 
 - **课程内容** → 课程云写入面（`POST/PUT/DELETE`，`role=admin`）：外键校验、Criterion 标题唯一（409）、ETag 条件写（412）。
 - **上架状态（`Course.online` / `Lesson.status`）** → 课程云写入面（`PUT /courses/{id}` / `PUT /lessons/{id}`，`role=admin`）。
 - **课程/课时展示投影与示例（icon / badge / difficulty / modules / stages、liteId / kicker / phase / lede / steps / tip / foot / type / duration、examples；课时顺序取 `stages.lessonIds` 先后，provider 下发为 `sortOrder`）** → 走课程云写入面（`PUT /courses/{id}` / `PUT /lessons/{id}`，`role=admin`）。
-- **任务** → 改 qtcloud-crowd 的已发布任务（`PUT /tasks` 置 `published`），qtclass-provider 最多 60 秒生效；qtclass 不保留任务副本，众包不可用时 `/tasks` 与 `/content` 回 503。
+- **任务** → 已下线：qtclass 不再读 qtcloud-crowd，`GET /tasks` 不再存在，`/content` 也不再带 `tasks` / `taskProgress`。
 - **班级状态与字段（含展示投影）** → `PUT /admin/cohorts/{id}`（需 `role=admin`）：透传令牌更新学习云 Class；三态只进不退、逐级迁移由学习云守卫。
 - **报名** → qtclass `POST /enroll` 代理学习云报名，落学习云 `Enrollment`（同班同人幂等）。
 
@@ -155,7 +153,7 @@ flowchart TD
     G1 -- "未上架" --> DROP1["不进课堂"]
     G1 -- "上架" --> G2{"Lesson.status = published"}
     G2 -- "draft 等" --> DROP2["不下发，深链也取不到"]
-    G2 -- "published" --> OUT["/content 载荷 · courses · cohorts · lessons · examples · tasks · taskProgress"]
+    G2 -- "published" --> OUT["/content 载荷 · courses · cohorts · lessons · examples"]
 ```
 
 - **`/content`（Lite 学员面）**：下发课程云 `Course.online=true` 的课程（及其 `examples`）与 `Lesson.status=published` 的课时；展示投影随课程云实体一起下发，无投影时使用字段缺省值；`cohorts` 取自学习云 `GET /classes`。
@@ -174,7 +172,7 @@ flowchart TD
 - 课时正文以课程云 `LessonContent / Scene / Criterion` 为正本；课堂展示用的 `steps[].blocks` 随课程云 `Lesson.steps` 下发，空时回退为课件提示。
 - Lite 侧课时 `id` 为兼容旧深链使用课程云 `Lesson.liteId` 别名（如 `hello-world`）；跨系统关联一律用 `sourceLessonId` / `content.id`（课程云 `Lesson.id`）。
 - 课程云的课程/课时教学层字段（`requirement` / `intent` / `blueprint`）归课程云，qtclass 不自持、当前也不消费；Studio 内容编辑按架构决议暂不落地。
-- 本地目录模式（`QTCLASS_CONTENT_DIR`）只替换课程云导出与本地众包夹具，学习云仍走 `<API_BASE>/qtcloud-learn`（测试用 mock 上游）。
+- 本地目录模式（`QTCLASS_CONTENT_DIR`）只替换课程云导出，学习云仍走 `<API_BASE>/qtcloud-learn`（测试用 mock 上游）。
 
 ## 八、回归状态
 

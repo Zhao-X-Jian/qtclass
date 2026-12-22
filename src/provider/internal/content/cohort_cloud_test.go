@@ -45,7 +45,7 @@ func TestCohortsForwardsLearningClasses(t *testing.T) {
 		},
 		{ID: "demo-b", Course: "c2", Name: "二期", Status: "recruiting"},
 	}}
-	src := NewAggregate(nil, nil, fake)
+	src := NewAggregate(nil, fake)
 
 	raw, err := src.Cohorts()
 	if err != nil {
@@ -78,11 +78,11 @@ func TestCohortsForwardsLearningClasses(t *testing.T) {
 }
 
 func TestCohortsEmptyAndRequiresLearning(t *testing.T) {
-	raw, err := NewAggregate(nil, nil, &fakeLearning{}).Cohorts()
+	raw, err := NewAggregate(nil, &fakeLearning{}).Cohorts()
 	if err != nil || string(raw) != "[]" {
 		t.Fatalf("空班级表应下发 []: raw=%s err=%v", raw, err)
 	}
-	if _, err := NewAggregate(nil, nil, nil).Cohorts(); err == nil {
+	if _, err := NewAggregate(nil, nil).Cohorts(); err == nil {
 		t.Fatal("未配置学习云应报错")
 	}
 }
@@ -92,7 +92,7 @@ func TestUpdateCohortDelegatesToLearning(t *testing.T) {
 		ID: "demo-a", Course: "c1", Name: "首期", Status: "running", Quota: "免费 5 名",
 		Signup: &learn.Signup{Label: "发邮件", Href: "mailto:class@example.com"},
 	}}
-	src := NewAggregate(nil, nil, fake)
+	src := NewAggregate(nil, fake)
 
 	status := "running"
 	quota := "免费 5 名"
@@ -112,7 +112,7 @@ func TestUpdateCohortDelegatesToLearning(t *testing.T) {
 }
 
 func TestUpdateCohortValidation(t *testing.T) {
-	src := NewAggregate(nil, nil, &fakeLearning{})
+	src := NewAggregate(nil, &fakeLearning{})
 	empty := ""
 	blank := "  "
 	if _, err := src.UpdateCohort(context.Background(), "  ", CohortPatch{}, "Bearer admin"); !errors.Is(err, ErrCohortNotFound) {
@@ -124,7 +124,7 @@ func TestUpdateCohortValidation(t *testing.T) {
 	if _, err := src.UpdateCohort(context.Background(), "demo-a", CohortPatch{Name: &blank}, "Bearer admin"); !errors.Is(err, ErrInvalidPatch) {
 		t.Fatalf("空班名 err = %v, want ErrInvalidPatch", err)
 	}
-	if _, err := NewAggregate(nil, nil, nil).UpdateCohort(context.Background(), "demo-a", CohortPatch{}, "Bearer admin"); err == nil {
+	if _, err := NewAggregate(nil, nil).UpdateCohort(context.Background(), "demo-a", CohortPatch{}, "Bearer admin"); err == nil {
 		t.Fatal("未配置学习云应报错")
 	}
 }
@@ -143,7 +143,7 @@ func TestUpdateCohortErrorMapping(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := NewAggregate(nil, nil, &fakeLearning{err: tc.err})
+			src := NewAggregate(nil, &fakeLearning{err: tc.err})
 			_, err := src.UpdateCohort(context.Background(), "demo-a", CohortPatch{Status: &status}, "Bearer admin")
 			if !errors.Is(err, tc.want) {
 				t.Fatalf("err = %v, want %v", err, tc.want)
@@ -151,7 +151,7 @@ func TestUpdateCohortErrorMapping(t *testing.T) {
 		})
 	}
 
-	src := NewAggregate(nil, nil, &fakeLearning{
+	src := NewAggregate(nil, &fakeLearning{
 		err: &learn.APIError{StatusCode: 409, Code: "invalid status transition", ClassStatus: "recruiting"},
 	})
 	_, err := src.UpdateCohort(context.Background(), "demo-a", CohortPatch{Status: &status}, "Bearer admin")

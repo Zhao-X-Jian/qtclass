@@ -92,13 +92,15 @@ import json, sys
 
 data = json.load(open(sys.argv[1]))
 assert data.get("version") == 3, f"version={data.get('version')}"
-for key in ("courses", "cohorts", "examples", "lessons", "tasks"):
+for key in ("courses", "cohorts", "examples", "lessons"):
     assert isinstance(data.get(key), list) and data[key], f"{key} 缺失或为空"
+for gone in ("tasks", "taskProgress"):
+    assert gone not in data, f"{gone} 应已随众包任务面下线"
 print(f"  version={data['version']} courses={len(data['courses'])} cohorts={len(data['cohorts'])} "
-      f"examples={len(data['examples'])} lessons={len(data['lessons'])} tasks={len(data['tasks'])}")
+      f"examples={len(data['examples'])} lessons={len(data['lessons'])}")
 PY
 then
-  pass "五类内容齐全且 version=3"
+  pass "四类内容齐全且 version=3"
 else
   fail "/content 载荷不合契约"
 fi

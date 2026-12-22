@@ -1,13 +1,13 @@
 // Package content 是内容数据的聚合与装配层。
 //
-// 课程实体与展示投影（课程 / 课时 / 示例）从课程云读，任务定义从 qtcloud-crowd 读，
-// 班级与报名从学习云读；qtclass 只做聚合与装配，不自持内容、不设侧车存储。
+// 课程实体与展示投影（课程 / 课时 / 示例）从课程云读，班级与报名从学习云读；
+// qtclass 只做聚合与装配，不自持内容、不设侧车存储。
+// 众包任务面已下线：provider 不再读 qtcloud-crowd，也不再下发任务。
 package content
 
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"path/filepath"
 	"sort"
 
@@ -22,13 +22,12 @@ const ContentVersion = 3
 // lessonStatusPublished 是课程云课时上架状态；只有该状态才进课堂。
 const lessonStatusPublished = "published"
 
-// Source 是对外下发的契约入口（Studio 目录 / 班级 / 任务 / Lite 载荷）
+// Source 是对外下发的契约入口（Studio 目录 / 班级 / Lite 载荷）
 // 与班级写回面（管理员经学习云更新班级）。
 type Source interface {
 	Courses() ([]byte, error) // GET /courses 的课程目录（Studio 契约）
 	Cohorts() ([]byte, error) // GET /cohorts 的班级载荷
-	Tasks() ([]byte, error)   // GET /tasks 的众包任务定义（不含学员进度）
-	Content() ([]byte, error) // GET /content 的五类装配载荷
+	Content() ([]byte, error) // GET /content 的装配载荷
 
 	// UpdateCohort 按 id 局部更新一个班级，落学习云 Class。
 	UpdateCohort(ctx context.Context, id string, patch CohortPatch, authorization string) (learn.Class, error)
@@ -108,26 +107,6 @@ type liteLessonContent struct {
 	Criteria    []string `json:"criteria,omitempty"`
 }
 
-type liteTask struct {
-	Slug        string          `json:"slug"`
-	Title       string          `json:"title"`
-	Description string          `json:"description"`
-	Detail      json.RawMessage `json:"detail"`
-}
-
-type liteTaskProgress struct {
-	TaskSlug string `json:"taskSlug"`
-	Status   string `json:"status"`
-}
-
-type rawTask struct {
-	Slug        string          `json:"slug"`
-	Title       string          `json:"title"`
-	Description string          `json:"description"`
-	Status      string          `json:"status"`
-	Detail      json.RawMessage `json:"detail"`
-}
-
 type liteExample struct {
 	Course string `json:"course"`
 	Title  string `json:"title"`
@@ -137,13 +116,11 @@ type liteExample struct {
 }
 
 type litePayload struct {
-	Version      int                 `json:"version"`
-	Courses      []liteCoursePayload `json:"courses"`
-	Cohorts      json.RawMessage     `json:"cohorts"`
-	Examples     []liteExample       `json:"examples"`
-	Lessons      []liteLessonPayload `json:"lessons"`
-	Tasks        []liteTask          `json:"tasks"`
-	TaskProgress []liteTaskProgress  `json:"taskProgress"`
+	Version  int                 `json:"version"`
+	Courses  []liteCoursePayload `json:"courses"`
+	Cohorts  json.RawMessage     `json:"cohorts"`
+	Examples []liteExample       `json:"examples"`
+	Lessons  []liteLessonPayload `json:"lessons"`
 }
 
 // ── 聚合实现 ──
@@ -156,25 +133,23 @@ type Learning interface {
 
 type aggregate struct {
 	cloud    Cloud
-	crowd    Crowd
 	learning Learning
 }
 
-// NewAggregate 组合三个上游：课程云（课程 / 课时 / 示例）、众包云（任务定义）、学习云（班级）。
+// NewAggregate 组合两个上游：课程云（课程 / 课时 / 示例）与学习云（班级）。
 // qtclass 只聚合，不自持内容、不设侧车存储。
-func NewAggregate(cloud Cloud, crowd Crowd, learning Learning) Source {
-	return &aggregate{cloud: cloud, crowd: crowd, learning: learning}
+func NewAggregate(cloud Cloud, learning Learning) Source {
+	return &aggregate{cloud: cloud, learning: learning}
 }
 
-// NewDirSource 本地目录聚合源：课程云导出读 dir/cloud，本地众包夹具读 dir/crowd，学习云走传入的客户端。
+// NewDirSource 本地目录聚合源：课程云导出读 dir/cloud，学习云走传入的客户端。
 func NewDirSource(dir string, learning Learning) Source {
-	return NewDirSourceWithCourse(dir, filepath.Join(dir, "cloud"), learning)
+	return NewDirSourceWithCourse(filepath.Join(dir, "cloud"), learning)
 }
 
-// NewDirSourceWithCourse 本地目录聚合源：课程云导出目录可单独指定；
-// 众包夹具固定读 contentDir/crowd/tasks.json，学习云走传入的客户端。
-func NewDirSourceWithCourse(contentDir, courseDir string, learning Learning) Source {
-	return NewAggregate(NewDirCloud(courseDir), NewDirCrowd(filepath.Join(contentDir, "crowd")), learning)
+// NewDirSourceWithCourse 本地目录聚合源：课程云导出目录可单独指定，学习云走传入的客户端。
+func NewDirSourceWithCourse(courseDir string, learning Learning) Source {
+	return NewAggregate(NewDirCloud(courseDir), learning)
 }
 
 func courseKey(c cloudCourse) string {
@@ -197,34 +172,6 @@ func lessonsOfCourse(lessons []cloudLesson, c cloudCourse) []cloudLesson {
 
 func (a *aggregate) Cohorts() ([]byte, error) {
 	return a.cohortsPayload()
-}
-
-// taskRows 读取任务定义：唯一事实源是 qtcloud-crowd published 列表，
-// 众包不可用时直接报错（上层回 503），不保留任何副本或回退兜底。
-func (a *aggregate) taskRows() ([]rawTask, error) {
-	if a.crowd == nil {
-		return nil, fmt.Errorf("content: 众包任务源未配置")
-	}
-	rows, err := a.crowd.PublishedTasks(context.Background())
-	if err != nil {
-		return nil, fmt.Errorf("content: 读取众包任务: %w", err)
-	}
-	return rows, nil
-}
-
-// Tasks 下发众包任务定义：与 /content 的 tasks 同形（不含学员进度）。
-func (a *aggregate) Tasks() ([]byte, error) {
-	rows, err := a.taskRows()
-	if err != nil {
-		return nil, err
-	}
-	tasks, _, err := splitTasks(rows)
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(struct {
-		Tasks []liteTask `json:"tasks"`
-	}{Tasks: tasks})
 }
 
 // Courses 组装 Studio 课程目录契约：只下发课程云已上架（online=true）的课程。
@@ -322,17 +269,9 @@ func examplesOfCourses(courses []cloudCourse) []liteExample {
 	return out
 }
 
-// Content 组装 Lite 内容载荷：五类集合一次下发，version 固定 3。
+// Content 组装 Lite 内容载荷：课程 / 班级 / 示例 / 课时一次下发，version 固定 3。
 func (a *aggregate) Content() ([]byte, error) {
 	rawCohorts, err := a.cohortsPayload()
-	if err != nil {
-		return nil, err
-	}
-	taskRows, err := a.taskRows()
-	if err != nil {
-		return nil, err
-	}
-	tasks, taskProgress, err := splitTasks(taskRows)
 	if err != nil {
 		return nil, err
 	}
@@ -433,32 +372,12 @@ func (a *aggregate) Content() ([]byte, error) {
 	}
 
 	return json.Marshal(litePayload{
-		Version:      ContentVersion,
-		Courses:      liteCourses,
-		Cohorts:      json.RawMessage(rawCohorts),
-		Examples:     examples,
-		Lessons:      liteLessons,
-		Tasks:        tasks,
-		TaskProgress: taskProgress,
+		Version:  ContentVersion,
+		Courses:  liteCourses,
+		Cohorts:  json.RawMessage(rawCohorts),
+		Examples: examples,
+		Lessons:  liteLessons,
 	})
-}
-
-// splitTasks 把任务定义与学员进度分开：任务定义不含 status，进度单独成 taskProgress。
-// 当前进度随静态内容快照下发，后续由学习云按学员提供。
-func splitTasks(rows []rawTask) ([]liteTask, []liteTaskProgress, error) {
-	tasks := make([]liteTask, 0, len(rows))
-	progress := make([]liteTaskProgress, 0, len(rows))
-	for _, row := range rows {
-		tasks = append(tasks, liteTask{
-			Slug: row.Slug, Title: row.Title, Description: row.Description, Detail: row.Detail,
-		})
-		status := row.Status
-		if status == "" {
-			status = "todo"
-		}
-		progress = append(progress, liteTaskProgress{TaskSlug: row.Slug, Status: status})
-	}
-	return tasks, progress, nil
 }
 
 func fallbackSteps(l cloudLesson) json.RawMessage {
