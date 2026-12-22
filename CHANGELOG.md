@@ -6,6 +6,7 @@
 
 ### 变更
 
+- 内容：生产实习新增阶段二「复盘与改进」——原「实践」货架的两本任务书加工成课时（`反思课程云 Studio 的信息建模`、`改进 AI 编程系列课程：骨架对齐与判据留证`，各 6 步骤 / 7 条验收标准），课程 `modules` 同步补一项；两本任务书已从众包云下线（众包 `?status` 过滤不生效，只能 DELETE，见 provider ROADMAP）
 - lite：学习页重写——按班逐条列（每班自己的进度条、待续课时、标记学完），进度走 SWR（key 绑报名 id），标记改为乐观更新 + 失败回滚；待续课时超过 3 个折叠到课程主页
 - lite：环境变量统一去掉 `VITE_` 前缀（`QTCLASS_API_BASE_URL` / `QTCLOUD_LEARN_API_BASE_URL` / `QTCLOUD_OPERATION_API_BASE_URL` 与 `QTCLOUD_AUTH_BASE_URL`），部署工作流与文档同步
 - lite/v0.6.2-alpha.6：修 iOS Safari 16.1–16.3 白屏——任务详情外链正则去掉负向 lookbehind（Safari 16.4 才支持，更早内核解析即 `SyntaxError` 整包不执行），并加构建守卫：产物再出现 lookbehind 即 build 失败

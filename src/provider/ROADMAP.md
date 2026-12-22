@@ -113,6 +113,7 @@
 - **已回归（2026-12-19）**：任务模型对齐 qtclass 契约——qtcloud-crowd provider 改用 `slug/title/description/detail` 任务书契形，qtclass-provider 以众包 `published` 任务为唯一来源（副本与兜底已移除，0.5.0-alpha.1）。
 - **已清理（2026-12-21）**：qtclass 侧车彻底退役（原 OSS 桶 `qtclass-provider` 的 `course/examples.json`、`learn/cohorts.json`）——示例归课程云 `Course.examples`，班级展示投影（`signup` / `note` / `sections`）归学习云 `Class`，qtclass 无自有存储。
 - **待回归（续）**：实践交付提交/验收写回与学员进度归学习云。
+- **待回归：众包 `?status` 过滤形同虚设（2026-12-22 实测）**：`qtcloud-crowd` 的 `GET /tasks?status=published` / `?status=pending` / `?status=draft` 都返回全量，状态过滤没有生效；本服务只凭这个查询参数判 published，因此**非 `published` 的任务照样下发**（实测把任务置 `pending` 后 `/tasks` 与 `/content` 仍有它）。后果：众包侧无法“下线”任务，只能 `DELETE /tasks/{slug}`（实测删后 60 秒缓存过期即不再下发）。待决：众包 provider 补上状态过滤，或本服务改按载荷 `status` 字段自行过滤（后者需改代码发版）。
 - **禁令**：禁止侧车、禁止上游副本、禁止 `go:embed` 内嵌内容（见 `AGENTS.md`）；改内容与上架状态走课程云写入面，改班级与展示投影走学习云写入面。
 - 学习云起步路径（回归后）：整合内容生产工具链 → HTML 教学原型试效果 → 蓝图试效果 → 基础数据就绪后链路跑通
 
