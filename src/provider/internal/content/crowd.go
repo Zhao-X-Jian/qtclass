@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 )
@@ -34,7 +35,23 @@ type crowdTask struct {
 	Slug        string          `json:"slug"`
 	Title       string          `json:"title"`
 	Description string          `json:"description"`
+	Status      string          `json:"status"`
 	Detail      json.RawMessage `json:"detail"`
+}
+
+// publishedOnly 只留众包生命周期为 published 的任务。
+//
+// 不能只靠 `?status=published` 查询参数：qtcloud-crowd 实测会忽略它（published / pending / draft
+// 都回全量），于是置回 pending 的任务照样被下发，众包侧就没有「下线」这一说。
+// 所以在这里按载荷里的 status 字段自过滤，上游哪天真的支持了参数也不冲突。
+func publishedOnly(rows []crowdTask) []crowdTask {
+	out := make([]crowdTask, 0, len(rows))
+	for _, row := range rows {
+		if strings.EqualFold(strings.TrimSpace(row.Status), "published") {
+			out = append(out, row)
+		}
+	}
+	return out
 }
 
 type cachedCrowdTasks struct {
@@ -91,6 +108,8 @@ func (d *DirCrowd) PublishedTasks(_ context.Context) ([]rawTask, error) {
 }
 
 // PublishedTasks 拉取 published 任务并规范化为 qtclass 任务定义。
+// 上游的 `?status` 参数不可信（qtcloud-crowd 忽略它），所以按载荷 status 自过滤；
+// 未上架的任务在规范化之前就被滤掉——它们的载荷缺字段不该把整个货架拖成 503。
 // 众包的任务生命周期 status 不进入任务定义（学员进度归学习云，当前默认 todo）。
 func (c *HTTPCrowd) PublishedTasks(ctx context.Context) ([]rawTask, error) {
 	c.mu.Lock()
@@ -120,7 +139,7 @@ func (c *HTTPCrowd) PublishedTasks(ctx context.Context) ([]rawTask, error) {
 	if err := json.NewDecoder(resp.Body).Decode(&rows); err != nil {
 		return c.failed(fmt.Errorf("crowd %s: 解析任务: %w", url, err))
 	}
-	tasks, err := normalizeCrowdTasks(rows)
+	tasks, err := normalizeCrowdTasks(publishedOnly(rows))
 	if err != nil {
 		return c.failed(err)
 	}

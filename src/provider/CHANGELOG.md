@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Fixed
+
+- 众包任务按载荷 `status` 自过滤：qtcloud-crowd 忽略 `GET /tasks?status=published`（published / pending / draft 都回全量），本服务却只凭这个参数判 published，导致置回 pending 的任务照样下发、众包侧实际没有「下线」。现在 `?status` 照幌照打，但只留载荷 `status == published` 的任务，且过滤发生在载荷校验之前——未上架任务的畸形载荷不会把整个货架拖成 503
+
 ## [0.5.0-beta.1] - 2026-12-22
 
 ### Changed

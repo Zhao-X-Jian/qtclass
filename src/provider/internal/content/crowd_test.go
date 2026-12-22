@@ -64,6 +64,44 @@ func TestHTTPCrowd_PublishedTasksCanonicalShape(t *testing.T) {
 	}
 }
 
+func TestHTTPCrowd_DropsNonPublishedTasks(t *testing.T) {
+	// qtcloud-crowd 忽略 ?status，照样回全量：客户端得自己按载荷 status 过滤
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`[
+			` + canonicalCrowdTaskJSON("live-task", "已上架任务") + `,
+			{"slug":"pulled-task","title":"已下线任务","description":"摘要","status":"pending","detail":{"business":"量潮课堂","status":"待认领","background":"bg","content":[],"inputs":[],"deliverable":"d","acceptance":[],"notes":[]}}
+		]`))
+	}))
+	defer srv.Close()
+
+	rows, err := NewHTTPCrowd(srv.URL).PublishedTasks(context.Background())
+	if err != nil {
+		t.Fatalf("PublishedTasks: %v", err)
+	}
+	if len(rows) != 1 || rows[0].Slug != "live-task" {
+		t.Fatalf("非 published 任务不应下发: %+v", rows)
+	}
+}
+
+func TestHTTPCrowd_NonPublishedMalformedTaskIgnored(t *testing.T) {
+	// 未上架任务的载荷不合约也不该拖垮货架：过滤发生在规范化之前
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`[
+			{"slug":"broken","title":"缺 detail 的已下线任务","status":"pending"},
+			` + canonicalCrowdTaskJSON("live-task", "已上架任务") + `
+		]`))
+	}))
+	defer srv.Close()
+
+	rows, err := NewHTTPCrowd(srv.URL).PublishedTasks(context.Background())
+	if err != nil {
+		t.Fatalf("未上架任务不应导致报错: %v", err)
+	}
+	if len(rows) != 1 || rows[0].Slug != "live-task" {
+		t.Fatalf("rows = %+v", rows)
+	}
+}
+
 func TestHTTPCrowd_RejectsLegacyShape(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte(`[{"id":"t3","title":"渠道推广任务","content":"旧字段","acceptance_criteria":"达标","status":"published"}]`))
