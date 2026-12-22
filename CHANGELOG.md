@@ -6,6 +6,8 @@
 
 ### 变更
 
+- studio/v0.3.2-alpha.2：下线工作台「实践」栏目——侧栏四项（首页 / 课程 / 班级 / 账目），删除实践列表与只读详情、`TaskApi` 与 `PracticeTask`，首页概览只留课程 / 班级两张卡（随 provider `/tasks` 下线）
+- 内容：学习云补 AI写作班的班级记录（`ai-writing-1` / `vibe-writing` / 首期 / recruiting），五个班现在都能报名
 - lite/v0.6.2-beta.1：进入 beta——下线「实践」页与任务面（三页签：课程 / 学习 / 我的；`/practice`、`/tasks/:slug`、`/feedback` 重定向回课程页，任务模型 / 详情 / 评语页 / 链接核对一并移除），学习页去掉「我该做的事」块；`/content` 契约收敛为四类集合（`tasks` / `taskProgress` 移除）；连同学习页重写与去掉 `VITE_` 前缀一并定版
 - provider/v0.5.0-beta.3：下线众包任务面——删除 `GET /tasks`（404）与 `internal/content/crowd.go`、`Config.CrowdBase()`，不再接入 qtcloud-crowd；`/content` 不再下发 `tasks` / `taskProgress`（`version` 仍为 3）；随 Lite 实践页同批下线（Studio 实践页原调 `/tasks`，待 Studio 侧处置）
 - provider/v0.5.0-beta.2：众包任务改按载荷 `status` 自过滤（qtcloud-crowd 忽略 `?status`，原实现只信查询参数，导致置回 pending 的任务照样下发）；过滤先于载荷校验，未上架任务的畸形载荷不拖成 503
