@@ -10,5 +10,63 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <!--
+      启动兜底（classic script，不依赖 ES module）：模块脚本没跑起来时不要停在白屏。
+      手机端最常见的是老 WebView / 微信老内核解析不了产物语法，或资源加载失败。
+    -->
+    <script>
+      (function () {
+        var root = document.getElementById('root')
+
+        function notice(text) {
+          if (!root || root.childElementCount > 0) return
+          var box = document.createElement('div')
+          box.style.cssText =
+            'padding:32px 24px;font:14px/1.7 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#1f2430;'
+          var p = document.createElement('p')
+          p.style.cssText = 'margin:0 0 14px;'
+          p.textContent = text
+          var btn = document.createElement('button')
+          btn.type = 'button'
+          btn.textContent = '重新加载'
+          btn.style.cssText =
+            'padding:8px 18px;border:1px solid #d9d9d9;border-radius:8px;background:#fff;font-size:14px;color:#333;'
+          btn.onclick = function () {
+            location.reload()
+          }
+          box.appendChild(p)
+          box.appendChild(btn)
+          root.appendChild(box)
+        }
+
+        // 不支持 ES module 的内核（Android 4.x 系统浏览器等）：模块脚本会被直接忽略
+        if (!('noModule' in HTMLScriptElement.prototype)) {
+          notice('当前浏览器版本过低，页面无法打开。请升级系统浏览器，或在微信中打开并更新微信。')
+          return
+        }
+
+        window.addEventListener(
+          'error',
+          function (event) {
+            var target = event && event.target
+            if (target && target !== window && (target.tagName === 'SCRIPT' || target.tagName === 'LINK')) {
+              notice('页面资源加载失败，请检查网络后重试。')
+              return
+            }
+            notice('页面启动出错，请升级浏览器或稍后重试。')
+          },
+          true,
+        )
+
+        window.addEventListener('unhandledrejection', function () {
+          notice('页面启动出错，请升级浏览器或稍后重试。')
+        })
+
+        // 兜底超时：没有异常也没有渲染出任何内容，多半是内核吞了整包
+        setTimeout(function () {
+          notice('页面加载失败，请升级浏览器或稍后重试。')
+        }, 8000)
+      })()
+    </script>
   </body>
 </html>
