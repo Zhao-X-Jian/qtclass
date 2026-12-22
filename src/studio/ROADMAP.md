@@ -4,7 +4,7 @@
 
 分解一题一答：**lite 的分解是对象正本**——course / lesson / task / cohort / example 已上线，一字不动；studio 只建 lite 刻意不建的对象（学员、学习记录、评审结论）和挂在对象上的状态与动作。内部管理结构（谁招生、谁评审、流程怎么走）落在角色与动作上，不另立对象目录；B/G 端看同一批对象的投影，不另起目录。
 
-现状：Flutter，**v0.3.1 已发布**（当前版本线 `0.3`，`studio.class.quanttide.com`）——v0.2.0 范围已全部交付（管理三模型、班级状态动作、管理四页签、只读页「课堂与实践」、创作空间、脚手架库与修订骨架），四屏按用户旅程定形（首页 / 课程 / 学习 / 众包）；v0.3.1 按 Studio 页面规格 v1 重写教学工作台，实践接入 provider `GET /tasks`。三件模型已独立实现于 `lib/models/`（toolkit 暂不引入，迭代稳定后固定回 `quanttide-tech-toolkit` 的 `dart/course`）。
+现状：Flutter，**v0.3.1 已发布**（当前版本线 `0.3`，`studio.class.quanttide.com`）——v0.2.0 范围已全部交付（管理三模型、班级状态动作、管理四页签、只读页「课堂与实践」、创作空间、脚手架库与修订骨架），四屏按用户旅程定形（首页 / 课程 / 学习 / 众包）；v0.3.1 按 Studio 页面规格 v1 重写教学工作台，实践接入 provider `GET /tasks`。**v0.3.2-alpha.2 起实践面已下线**：provider 的 `GET /tasks` 与 `/content` 的 `tasks` 已移除（见 provider `v0.5.0-beta.3`），Studio 侧栏只留四项（首页 / 课程 / 班级 / 账目），实践列表与详情页、`TaskApi` 一并移除。三件模型已独立实现于 `lib/models/`（toolkit 暂不引入，迭代稳定后固定回 `quanttide-tech-toolkit` 的 `dart/course`）。
 
 ## 优先（未完成，2026-12-09）
 

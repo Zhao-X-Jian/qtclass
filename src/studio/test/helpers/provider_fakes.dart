@@ -1,9 +1,7 @@
 import 'package:qtclass_studio/models/cohort_state.dart';
 import 'package:qtclass_studio/models/enrollment.dart';
-import 'package:qtclass_studio/models/practice_task.dart';
 import 'package:qtclass_studio/services/cohort_api.dart';
 import 'package:qtclass_studio/services/enrollment_api.dart';
-import 'package:qtclass_studio/services/task_api.dart';
 
 /// 测试桩：不走网络的班级 API。
 class FakeCohortApi extends CohortApi {
@@ -30,24 +28,6 @@ class FakeCohortApi extends CohortApi {
     if (writeError != null) throw writeError!;
     cohorts = [for (final c in cohorts) c.id == state.id ? state : c];
     return state;
-  }
-}
-
-/// 测试桩：不走网络的众包任务 API。
-class FakeTaskApi extends TaskApi {
-  FakeTaskApi({List<PracticeTask>? tasks, this.error})
-    : tasks = tasks ?? [],
-      super();
-
-  final List<PracticeTask> tasks;
-  final TaskApiException? error;
-  int calls = 0;
-
-  @override
-  Future<List<PracticeTask>> fetch() async {
-    calls++;
-    if (error != null) throw error!;
-    return tasks;
   }
 }
 

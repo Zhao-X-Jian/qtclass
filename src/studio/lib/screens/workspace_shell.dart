@@ -6,21 +6,20 @@ import 'cohort_detail_screen.dart';
 import 'cohort_screen.dart';
 import 'course_list_screen.dart';
 import 'home_screen.dart';
-import 'practice_screen.dart';
 import 'wallet_admin_screen.dart';
 
 /// 工作台外壳 — 固定侧边栏 + 弹性内容区。
 ///
-/// 侧栏分组：工作台（首页）、教学（课程 / 班级 / 实践）；底部是管理员身份入口。
+/// 侧栏分组：工作台（首页）、教学（课程 / 班级）；底部是运营（账目）与管理员身份入口。
 /// 详情页经各标签页内部导航进入，一级导航保持不变并始终选中所属栏目；
 /// 课时预览经根导航打开，不显示侧栏。
+/// 实践页已下线（provider 不再下发众包任务），侧栏不再有实践组。
 class WorkspaceShell extends StatefulWidget {
   const WorkspaceShell({
     super.key,
     this.homeScreen,
     this.courseListScreen,
     this.cohortScreen,
-    this.practiceScreen,
     this.walletScreen,
   });
 
@@ -28,7 +27,6 @@ class WorkspaceShell extends StatefulWidget {
   final Widget? homeScreen;
   final Widget? courseListScreen;
   final Widget? cohortScreen;
-  final Widget? practiceScreen;
   final Widget? walletScreen;
 
   @override
@@ -39,12 +37,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   int _index = 0;
   final GlobalKey<NavigatorState> _cohortNavKey = GlobalKey<NavigatorState>();
 
-  static const _labels = ['首页', '课程', '班级', '实践', '账目'];
+  static const _labels = ['首页', '课程', '班级', '账目'];
   static const _icons = [
     Icons.home_outlined,
     Icons.menu_book_outlined,
     Icons.groups_outlined,
-    Icons.assignment_outlined,
     Icons.account_balance_wallet_outlined,
   ];
 
@@ -75,7 +72,6 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         HomeScreen(
           onOpenCourses: () => _go(1),
           onOpenCohorts: () => _go(2),
-          onOpenProjects: () => _go(3),
           onOpenCohort: _openCohort,
         );
     final courses =
@@ -83,10 +79,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     final cohorts =
         widget.cohortScreen ??
         _nested(const CohortScreen(), key: _cohortNavKey);
-    final practice = widget.practiceScreen ?? _nested(const PracticeScreen());
-    final wallet =
-        widget.walletScreen ?? _nested(const WalletAdminScreen());
-    final pages = [home, courses, cohorts, practice, wallet];
+    final wallet = widget.walletScreen ?? _nested(const WalletAdminScreen());
+    final pages = [home, courses, cohorts, wallet];
 
     return Scaffold(
       body: LayoutBuilder(
@@ -161,10 +155,9 @@ class _Sidebar extends StatelessWidget {
                   if (!compact) const _GroupLabel('教学'),
                   _navItem(context, 1),
                   _navItem(context, 2),
-                  _navItem(context, 3),
                   const SizedBox(height: 8),
                   if (!compact) const _GroupLabel('运营'),
-                  _navItem(context, 4),
+                  _navItem(context, 3),
                 ],
               ),
             ),

@@ -15,20 +15,20 @@ void main() {
       homeScreen: const Center(child: Text('首页页')),
       courseListScreen: const Center(child: Text('课程页')),
       cohortScreen: const Center(child: Text('班级页')),
-      practiceScreen: const Center(child: Text('实践页')),
       walletScreen: const Center(child: Text('账目页')),
     ),
   );
 
-  testWidgets('侧边导航五项：首页 / 课程 / 班级 / 实践 / 账目，分组为工作台、教学与运营', (tester) async {
+  testWidgets('侧边导航四项：首页 / 课程 / 班级 / 账目，分组为工作台与教学', (tester) async {
     await tester.pumpWidget(shell());
     await tester.pumpAndSettle();
 
     expect(find.text('工作台'), findsOneWidget);
     expect(find.text('教学'), findsOneWidget);
-    for (final label in ['首页', '课程', '班级', '实践', '账目']) {
+    for (final label in ['首页', '课程', '班级', '账目']) {
       expect(find.widgetWithText(ListTile, label), findsOneWidget);
     }
+    expect(find.widgetWithText(ListTile, '实践'), findsNothing);
     expect(find.text('首页页'), findsOneWidget);
   });
 
@@ -43,10 +43,6 @@ void main() {
     await tester.tap(find.widgetWithText(ListTile, '班级'));
     await tester.pumpAndSettle();
     expect(find.text('班级页'), findsOneWidget);
-
-    await tester.tap(find.widgetWithText(ListTile, '实践'));
-    await tester.pumpAndSettle();
-    expect(find.text('实践页'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(ListTile, '账目'));
     await tester.pumpAndSettle();

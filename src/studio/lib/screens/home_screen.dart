@@ -4,38 +4,33 @@ import '../models/cohort_state.dart';
 import '../services/cohort_api.dart';
 import '../services/course_service.dart';
 import '../services/enrollment_api.dart';
-import '../services/task_api.dart';
 import '../theme/studio_theme.dart';
 import '../widgets/common/state_views.dart';
 import '../widgets/common/studio_page.dart';
 
 /// 工作台 · 首页 — 工作概览与待处理入口。
 ///
-/// 对象概览的数量取自 `/courses`、`/cohorts`、`/tasks` 返回列表长度；
+/// 对象概览的数量取自 `/courses`、`/cohorts` 返回列表长度（原 `/tasks` 口径已随实践面下线）；
 /// 待处理由 `/cohorts` 与 `/admin/enrollments` 聚合。两块区域独立处理加载状态。
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     this.cohortApi,
     this.enrollmentApi,
-    this.taskApi,
     this.courseLoader,
     this.onOpenCourses,
     this.onOpenCohorts,
-    this.onOpenProjects,
     this.onOpenCohort,
   });
 
   final CohortApi? cohortApi;
   final EnrollmentApi? enrollmentApi;
-  final TaskApi? taskApi;
 
   /// 课程目录加载函数；测试注入，缺省走 provider `GET /courses`。
   final Future<void> Function()? courseLoader;
 
   final VoidCallback? onOpenCourses;
   final VoidCallback? onOpenCohorts;
-  final VoidCallback? onOpenProjects;
   final void Function(String cohortId)? onOpenCohort;
 
   @override
@@ -46,7 +41,6 @@ class _HomeScreenState extends State<HomeScreen> {
   late final CohortApi _cohortApi = widget.cohortApi ?? CohortApi();
   late final EnrollmentApi _enrollmentApi =
       widget.enrollmentApi ?? EnrollmentApi();
-  late final TaskApi _taskApi = widget.taskApi ?? TaskApi();
   late final Future<void> Function() _courseLoader =
       widget.courseLoader ?? CourseService.load;
 
@@ -55,12 +49,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   int? _courseCount;
   int? _cohortCount;
-  int? _taskCount;
   bool _coursesLoading = true;
-  bool _tasksLoading = true;
   bool _cohortsLoading = true;
   bool _coursesFailed = false;
-  bool _tasksFailed = false;
   bool _cohortsFailed = false;
 
   bool _pendingLoading = true;
@@ -70,7 +61,6 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _loadCourses();
-    _loadTasks();
     _loadCohorts();
   }
 
@@ -91,27 +81,6 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         _coursesFailed = true;
         _coursesLoading = false;
-      });
-    }
-  }
-
-  Future<void> _loadTasks() async {
-    setState(() {
-      _tasksLoading = true;
-      _tasksFailed = false;
-    });
-    try {
-      final tasks = await _taskApi.fetch();
-      if (!mounted) return;
-      setState(() {
-        _taskCount = tasks.length;
-        _tasksLoading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _tasksFailed = true;
-        _tasksLoading = false;
       });
     }
   }
@@ -185,7 +154,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _retryOverview() {
     if (_coursesFailed || _courseCount == null) _loadCourses();
-    if (_tasksFailed || _taskCount == null) _loadTasks();
     if (_cohortsFailed || _cohortCount == null) _loadCohorts();
   }
 
@@ -228,7 +196,7 @@ class _HomeScreenState extends State<HomeScreen> {
       for (final c in _cohorts)
         if (_isPending(c)) c,
     ];
-    final overviewFailed = _coursesFailed || _tasksFailed || _cohortsFailed;
+    final overviewFailed = _coursesFailed || _cohortsFailed;
 
     return StudioPage(
       title: '首页',
@@ -236,7 +204,7 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
-            final columns = constraints.maxWidth >= 640 ? 3 : 1;
+            final columns = constraints.maxWidth >= 640 ? 2 : 1;
             const gap = 12.0;
             final cardWidth =
                 (constraints.maxWidth - gap * (columns - 1)) / columns;
@@ -270,27 +238,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     onTap: widget.onOpenCohorts,
                   ),
                 ),
-                SizedBox(
-                  width: cardWidth,
-                  child: _StatCard(
-                    label: '实践',
-                    value: _countText(
-                      loading: _tasksLoading,
-                      failed: _tasksFailed,
-                      value: _taskCount,
-                    ),
-                    actionLabel: '查看项目 ->',
-                    onTap: widget.onOpenProjects,
-                  ),
-                ),
               ],
             );
           },
         ),
-        if (overviewFailed &&
-            !_coursesLoading &&
-            !_tasksLoading &&
-            !_cohortsLoading)
+        if (overviewFailed && !_coursesLoading && !_cohortsLoading)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Align(

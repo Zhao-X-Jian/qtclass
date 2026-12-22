@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qtclass_studio/models/cohort_state.dart';
 import 'package:qtclass_studio/models/enrollment.dart';
-import 'package:qtclass_studio/models/practice_task.dart';
 import 'package:qtclass_studio/screens/home_screen.dart';
 import 'package:qtclass_studio/services/cohort_api.dart';
 import 'package:qtclass_studio/services/enrollment_api.dart';
@@ -51,27 +50,19 @@ final _board = EnrollmentBoard(
   counts: {'ai-programming-1': 2},
 );
 
-const _tasks = [
-  PracticeTask(id: 'trial-1', title: '测评一'),
-  PracticeTask(id: 'contribution-1', title: '贡献一'),
-];
-
 Widget _app({
   CohortApi? cohortApi,
   EnrollmentApi? enrollmentApi,
   VoidCallback? onOpenCourses,
   VoidCallback? onOpenCohorts,
-  VoidCallback? onOpenProjects,
   void Function(String cohortId)? onOpenCohort,
 }) => MaterialApp(
   home: HomeScreen(
     cohortApi: cohortApi ?? FakeCohortApi(cohorts: _cohorts),
     enrollmentApi: enrollmentApi ?? FakeEnrollmentApi(board: _board),
-    taskApi: FakeTaskApi(tasks: _tasks),
     courseLoader: _noop,
     onOpenCourses: onOpenCourses,
     onOpenCohorts: onOpenCohorts,
-    onOpenProjects: onOpenProjects,
     onOpenCohort: onOpenCohort,
   ),
 );
@@ -83,7 +74,7 @@ void main() {
     await loadCourseFixture();
   });
 
-  testWidgets('工作概览展示课程、班级、实践数量与实际数据', (tester) async {
+  testWidgets('工作概览展示课程与班级数量与实际数据', (tester) async {
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
@@ -91,13 +82,12 @@ void main() {
     expect(find.text('工作概览与待处理事项'), findsOneWidget);
     expect(find.text('课程'), findsOneWidget);
     expect(find.text('班级'), findsOneWidget);
-    expect(find.text('实践'), findsOneWidget);
+    expect(find.text('实践'), findsNothing);
     expect(find.text('5'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
     expect(find.text('查看课程 ->'), findsOneWidget);
     expect(find.text('查看班级 ->'), findsOneWidget);
-    expect(find.text('查看项目 ->'), findsOneWidget);
+    expect(find.text('查看项目 ->'), findsNothing);
   });
 
   testWidgets('待处理来自报名聚合与状态机下一步', (tester) async {
@@ -119,17 +109,15 @@ void main() {
       _app(
         onOpenCourses: () => opened.add('courses'),
         onOpenCohorts: () => opened.add('cohorts'),
-        onOpenProjects: () => opened.add('projects'),
       ),
     );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('查看课程 ->'));
     await tester.tap(find.text('查看班级 ->'));
-    await tester.tap(find.text('查看项目 ->'));
     await tester.pumpAndSettle();
 
-    expect(opened, ['courses', 'cohorts', 'projects']);
+    expect(opened, ['courses', 'cohorts']);
   });
 
   testWidgets('待处理事项进入对应班级详情', (tester) async {
@@ -190,8 +178,8 @@ void main() {
 
     expect(find.textContaining('HTTP 503'), findsOneWidget);
     expect(find.text('重新加载'), findsOneWidget);
-    // 班级统计不可用时其他概览仍展示
+    // 班级统计不可用时课程概览仍展示
     expect(find.text('5'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget);
   });
 }
