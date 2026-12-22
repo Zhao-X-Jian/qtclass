@@ -63,6 +63,12 @@ describe('内容服务', () => {
     await expect(reloadContent()).rejects.toMatchObject({ status: 504 })
   })
 
+  it('网络不通：给中文口径，不把浏览器的 Failed to fetch 漏到界面', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    await expect(reloadContent()).rejects.toMatchObject({ kind: 'network' })
+    await expect(reloadContent()).rejects.toThrow(/连不上内容服务/)
+  })
+
   it('并发装载只发一次请求', async () => {
     const mock = stubFetch(testContent)
     await Promise.all([loadContent(), loadContent(), loadContent()])

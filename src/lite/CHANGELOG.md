@@ -8,15 +8,18 @@
 - 「我的」页新增「意见反馈」入口：登录后写一段原话，经 `POST /feedbacks` 提交到产品运营云，带平台层标记 `business=qtclass`、`product=qtclass`；地址默认生产网关（`https://api.quanttide.com/qtcloud-operation`），需要指别处时用 `VITE_QTCLOUD_OPERATION_API_BASE_URL` 覆盖
 - 新增 `services/feedback.ts`：`submitFeedback` 统一 Bearer 与错误映射（400 正文为空、401 回登录、502/503/504 唤醒）
 
-### Fixed
-
-- 手机端白屏：产物构建目标从 Vite 默认的 `baseline-widely-available` 压到 `es2017`，`?.` / `??` / `||=` / `??=` / `catch {}` / 对象展开都不再进产物——微信内置浏览器（X5 常见 Chromium 57–84）与老系统 WebView 解析不了这类语法时整包不执行，表现为纯白屏
-- 新增启动兜底（`index.html` 内 classic script）：不支持 ES module、资源加载失败、启动异常或 8 秒内没有任何内容时，给出「浏览器版本过低／加载失败」提示与「重新加载」按钮，不再停在白屏
-
 ### Changed
 
 - 「哪个任务交 Issue、哪个交 PR」的映射从页面组件收敛到任务模型 `submissionKindOf`，组件不再内置任务 slug 名单；校验结果与复制提示合并为一个状态区，读屏不再重复播报
 - 测试夹具与模型注释对齐上游归属：班级取学习云导出（`learn/classes.json`），示例归课程云（示例夹具移入 `src/lite/src/test/fixtures/`），不再有侧车表述
+
+## [0.6.2-alpha.4] - 2026-12-22
+
+### Fixed
+
+- 手机端白屏：产物构建目标从 Vite 默认的 `baseline-widely-available` 压到 `es2017`，`?.` / `??` / `||=` / `??=` / `catch {}` / 对象展开都不再进产物——微信内置浏览器（X5 常见 Chromium 57–84）与老系统 WebView 解析不了这类语法时整包不执行，表现为纯白屏
+- 新增启动兜底（`index.html` 内 classic script）：不支持 ES module、资源加载失败、启动异常或 8 秒内没有任何内容时，给出「浏览器版本过低／加载失败」提示与「重新加载」按钮，不再停在白屏
+- 内容闸门网络失败改中文口径（「连不上内容服务，请检查网络后重试」），不再把浏览器的 `Failed to fetch` 原文漏到界面
 
 ## [0.6.2-alpha.3] - 2026-12-21
 
