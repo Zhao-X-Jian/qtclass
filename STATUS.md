@@ -1,27 +1,32 @@
 # qtclass 状态报告
 
-> 更新日期：2026-08-26
+> 更新日期：2026-12-22
 > 仓库：quanttide/qtclass
-> 最新 commit：e09e744 (2026-08-26)
-> 版本记录：`src/studio/CHANGELOG.md`、`src/site/CHANGELOG.md`
+> 最新 commit：见 `git log`
+> 版本记录：`src/studio/CHANGELOG.md`、`src/lite/CHANGELOG.md`、`src/site/CHANGELOG.md`、`src/provider/CHANGELOG.md`
 
 ## Scope 状态
 
 | Scope | 最新版本 | 状态 |
 |------|---------|------|
-| Studio (`src/studio`) | v0.1.9 | 已发布（正式版） |
-| Site (`src/site`) | v0.1.2-alpha.1 | 已发布（预发布版） |
+| Studio (`src/studio`) | v0.3.2-alpha.2 | 已发布（预发布版） |
+| Lite (`src/lite`) | v0.6.2-beta.2 | 已发布（预发布版） |
+| Site (`src/site`) | v0.2.1 | 已发布（正式版） |
+| Provider (`src/provider`) | v0.5.0-beta.3 | 已发布（预发布版）；`0.5.0` 正式版待定（见 `src/provider/ROADMAP.md` 版本计划） |
 | CLI | — | 无 |
-| Provider (`src/provider`) | — | 规划中（学员端集成层，路线见 `src/provider/ROADMAP.md`） |
 
 ### Studio
 
-Flutter 课堂管理 + 互动播放器。课程数据 API 拉取（`QTCLASS_COURSE_API_URL`），学员端接入 qtcloud-auth 登录（Bearer token），进度/立项经学习云网关（`QTCLASS_LEARN_API_URL`）；部署 `studio.class.quanttide.com`。
+Flutter 课堂管理 + 互动播放器。数据经 provider（`QTCLASS_API_BASE_URL`）拉取，身份经 qtcloud-auth 登录（`QTCLASS_AUTH_API_URL`，Bearer token）；部署 `studio.class.quanttide.com`。v0.3.2-alpha.2 起下线工作台「实践」栏目（原依赖 provider `GET /tasks`，已随众包任务面移除）。
+
+### Lite
+
+学员面（React + Vite），匿名读课程与课节、登录后报名与学习；v0.6.2-beta.2 起报名入口收敛为学习云报名（下线外部 `signup` 展示），「实践」页与任务面已下线；部署 `lite.class.quanttide.com`。
 
 ### Site
 
-课程展示站。v0.1.0 为 Vue 3 + Vite 初始版本，v0.1.2-alpha.1 重构为 React 19 + TypeScript + Vite（生产实习教案）；部署 `class.quanttide.com`。
+课程展示站（React + Vite）；v0.2.1 起邮箱入口全部下线，报名指向学习云；部署 `class.quanttide.com`。
 
 ### Provider
 
-学员端集成层。对接 qtcloud-course（课程云）与 qtcloud-learn（学习云），为 Studio / Site 提供统一数据通道；不设独立存储，验收标准同源直连（设计见 `docs/dev-guide/provider.md`）。尚未立项，路线图见 `src/provider/ROADMAP.md`。
+数据面（Go，FC 部署）：聚合课程云 `qtcloud-course`（课程 / 课时 / 示例）与学习云 `qtcloud-learn`（班级含展示投影与报名），身份转发 `qtcloud-auth`；无自有存储（无侧车），众包任务面已下线；上线 `api.quanttide.com/qtclass`。上游两云已转正式版（课程云 `provider/v0.2.5`、学习云 `provider/v0.1.0`）；本服务 `v0.5.0-beta.3` 契约冻结，`v0.5.0` 正式版待定。

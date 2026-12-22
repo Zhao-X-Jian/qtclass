@@ -6,6 +6,16 @@
 
 已交付（运行中）：服务骨架、FC 部署管道；beta.1 重写为应用侧内容服务（`GET /courses|/cohorts` 原样下发、`GET /me` 转发 qtcloud-auth，学习云依赖与播放器/回写端点下线）；v0.2.0 内容移出二进制——数据不再编进镜像，provider 运行时读取（改内容只传 OSS，不发版），仓内只留内容同步快照；v0.2.1 桶内按云分组 `course/ learn/ crowd/`（`auth/` 组本仓无对象），键与仓内快照目录同构；测试夹具改为合成数据 `tests/fixtures/sample-content/`，测试不读内容快照；**v0.3.0（2026-12-15）回灌**——内容实体（Course / Lesson）改从课程云 API（`<API_BASE>/qtcloud-course` 的 `/courses` `/lessons`）读取，qtclass OSS 只留应用侧侧车 `course/course-meta.json`、`course/lesson-display.json`、`course/examples.json` 与 `learn/cohorts.json`、`crowd/tasks.json`；旧 `course/{courses,lite-courses,lessons}.json` 退出事实源并从桶清理（备份 `_backup/2026-12-15/`）；课程云桶 `source/` 旧 seed 素材同步归档；v0.4.5-alpha.1 起两个课程展示侧车（`course-meta.json` / `lesson-display.json`）彻底移除，展示元数据与课时展示投影归课程云实体。
 
+## 版本计划
+
+| 版本 | 性质 | 状态 | 范围 |
+|------|------|------|------|
+| `0.5.0` | 破坏性 · 契约冻结 | 待定正式版（当前 `0.5.0-beta.3`） | 侧车彻底移除、众包任务面下线、依赖收口；上游两云对齐正式版（课程云 `provider/v0.2.5`、学习云 `provider/v0.1.0`） |
+| `0.5.x` | 非破坏性 | 规划中 | 支付渠道异步回调白名单（依赖 qtcloud-pay F3/T5）、我的消费记录契约对齐文档与测试 |
+| `0.6.0` | 破坏性 | 规划中 | 统一 `AuthMiddleware`（本地 RS256 验签）与旧鉴权兼容路径清理、`POST /orders` 收敛；条件项待业务拍板 |
+
+原 `0.4.5` 非破坏性线未单独定版，全部改动并入 `0.5.0`；其未完成条目按性质移交 `0.5.x` 与「待重定（原实践领券，挂起）」。
+
 ## v0.1：模型定义进契约（不铺接口）
 
 - [ ] **任务书与任务实例分离**：任务书仓内版本化（修订 = 分叉、合稿 = 裁决），实例 = 派发记录——修订不改实例、回灌不丢轨迹。这是模板 / 实例第一刀在本仓的落点
@@ -15,6 +25,8 @@
 - [ ] **真实业务约束进契约**：任务关联订单来源；交付前经不同机器 / 系统验证；报名为周期性意愿确认；记录行动与其效果的对应关系
 
 ## 契约后：任务链路照契约施工
+
+> 挂起（2026-12-22）：众包任务面与 Lite 实践页已下线，任务链路模型待重定后再施工。
 
 「任务下发 → lite 取任务 → 交付 → 回写」经本服务即全部，客户端仍单依赖（studio 已单用户化，不设派发界面）：
 
@@ -27,11 +39,11 @@
 
 身份统一走 qtcloud-auth（RS256 验签），支付走 qtcloud-pay，形成「身份 → 课程 → 学习 → 付费 → 发券」闭环；身份键 `sub` 同源直连（`auth.sub == learner.user_id == account.customer_id`），不建映射表。设计全文（架构、路由与代理表、概念映射、环境变量、风险与注意点）见 [`docs/dev-guide/auth-pay.md`](docs/dev-guide/auth-pay.md)。
 
-版本归类：**所有非破坏性更新归 `0.4.5`，破坏性更新归 `0.5.0`**；qtcloud-pay 侧待办统一归其 `0.1.0`，qtcloud-auth 侧服务身份能力归其 `0.1.5`（patch）。归类口径：新增接口/客户端/配置/文档/测试为非破坏性；替换既有接口鉴权链路、改变既有接口行为/错误码/载荷或提高配置必填为破坏性。
+版本归类：**`0.5.0` 起，非破坏性更新归 `0.5.x`，破坏性更新归 `0.6.0`**（原「非破坏性归 `0.4.5`、破坏性归 `0.5.0`」的两条线并入 `0.5.0` 一次正式发布）；qtcloud-pay 侧待办统一归其 `0.1.0`，qtcloud-auth 侧服务身份能力归其 `0.1.5`（patch）。归类口径：新增接口/客户端/配置/文档/测试为非破坏性；替换既有接口鉴权链路、改变既有接口行为/错误码/载荷或提高配置必填为破坏性。
 
-### [0.4.5] — 非破坏性更新（规划中）
+### [0.4.5] — 非破坏性更新（已并入 0.5.0）
 
-当前已发布 `provider/v0.4.5-alpha.4`（新增课堂消费报价/扣费与管理端账目代理）；alpha.1 的内容侧车移除、alpha.3 的 qtcloud-auth 服务 JWT 归入本版。
+本线未单独定正式版：alpha.1 的内容侧车移除、alpha.3 的 qtcloud-auth 服务 JWT、alpha.4 的课堂消费报价/扣费与管理端账目代理全部随 `0.5.0` 发布。下列未完成条目已按性质移交 `0.5.x`、`0.6.0` 与「待重定（原实践领券，挂起）」。
 
 #### Added
 
@@ -42,11 +54,12 @@
 - [x] 钱包接口按 `customer_id = sub` 查询或幂等创建账户；使用现有身份查询取得 `sub`，不改既有令牌校验链
 - [x] 交易代理：`POST /orders`、`GET /orders/{id}`、`POST /pay`、`GET /pay/query/{id}`
 - [x] 按学习扣费、按交付发券的代理端点（`POST /orders` 余额/券结算；运营发券 `POST /admin/wallet/coupons|vouchers`）
-- [ ] 支付渠道异步回调白名单路由：不走用户 JWT 鉴权，不暴露 `X-Admin-Token`（依赖 qtcloud-pay F3/T5）
 - [x] 钱包、订单、扣费、发券的单测与 mock 上游测试
 - [x] 服务 token 获取/缓存/过期刷新、401 重试、缺配置 503 与不再发送 `X-Service-Token` 的 mock 测试
 
 #### Added（众包任务接入）
+
+> 已于 2026-12-22 随 `0.5.0-beta.3` 下线（众包任务面与 `GET /tasks` 移除），以下为历史记录。
 
 - [x] 任务源切到 qtcloud-crowd：生产从 `<API_BASE>/qtcloud-crowd/tasks?status=published` 读取 published 任务（2026-12-19 修复 `/api` 前缀），按 qtclass 任务书契形（`slug/title/description/detail`）校验；旧 `id/content/acceptance_criteria` 形状判无效
 - [x] 众包任务客户端超时 5 秒、60 秒缓存、失败陈旧降级；众包不可用/不合约时回退侧车 `crowd/tasks.json`，迁移期不断供
@@ -54,23 +67,19 @@
 - [x] `/tasks` 与 `/content` 统一任务源，外部载荷与 `version=3` 不变
 - [x] 上线验证（2026-12-19）：qtclass-provider `alpha.5` 与 qtcloud-crowd-provider `alpha.5` 已部署；众包 `published` 返回 10 本任务书，qtclass `/tasks` 与 `/content` 正常下发（10 本，`version=3`）
 - [x] 上线验证（2026-12-19）：qtcloud-crowd-provider `alpha.6`（无 `/api` 前缀）与 qtclass-provider `alpha.2` 已部署；`/qtcloud-crowd/tasks` 与 `/qtclass/tasks`、`/content` 正常（10 本，`version=3`）
-- [ ] 实践交付提交/验收写回经 qtclass-provider 转发 qtcloud-crowd（与「实践交付触发点」同批）
 
 #### Added（课堂消费）
 
 - [x] 课堂消费定价读取：新增只读报价端点 `GET /learn/quote`（`product_id` 或 `course+lesson` → `lesson:{course}:{lesson}`，价格读 qtcloud-pay 商品目录）；价格字段不进 `/content`（进入 `/content` 归 0.5.0 version 升级）
 - [x] 课堂扣费端点：`POST /learn/consume` 登录学员按课程/课时消费，服务端取价并注入 `account_id` / `customer_id`，不接受客户端金额；订单键按 `sub+商品` 派生（重复请求返回同一订单）；422 余额不足透传
-- [ ] 我的消费记录：`GET /wallet/transactions`（已有）与订单查询对外契约在 Lite 消费页对齐文档与测试
 - [x] 课堂消费 mock 单测：服务端定价、幂等重放、余额不足 422、券与代金券抵扣结算透传
 - [x] 管理员只读代理：`GET /admin/wallet`、`/admin/wallet/transactions|/coupons|/vouchers?customer_id=`，供 Studio 查看学员余额、流水与代金券
 
 #### Added（实践领券）
 
-- [ ] 实践交付触发点：补齐或接入任务交付提交与验收状态回写（依赖任务模型与学习云对齐）；未接通前由运营在 Studio 手工验收并发券兜底
-- [ ] 实践交付验收后自动发券：服务端以 qtcloud-auth 服务账号调用 qtcloud-pay `POST /accounts/{id}/vouchers`（`provider` 角色已具 `voucher:write`），批次号幂等 `practice:{taskSlug}:{sub}:{deliveryId}`；金额/scope/有效期来自发放规则，记录批次号 ↔ 交付记录
-- [ ] 实践发券规则读取：从 qtcloud-pay `/admin/voucher-pricing-rules` 或 qtclass 配置读取「课堂实训任务」发行参数（当前档案：100 元、`scope=all`、奖励类型/渠道），接口化后供服务端发券使用
 - [x] 运营手工发券补齐：`POST /admin/wallet/coupons|vouchers` 未带 `batch_no` 时回退取 `Idempotency-Key`，透传 `note` 与来源字段，管理员鉴权与测试保持
-- [ ] 实践领券 mock 单测：验收通过发券幂等（重复验收不重发）、未通过不发、发放失败不阻断交付状态并记录可重试、钱包查券可见
+
+其余实践领券条目（交付触发点、自动发券、发券规则读取、领券 mock 单测）已随众包任务面与 Lite 实践页下线挂起，见「待重定（原实践领券，挂起）」。
 
 #### Changed
 
@@ -85,27 +94,55 @@
 
 - 依赖顺序：qtcloud-auth `0.1.5`（服务账号 + `client_credentials`）→ qtcloud-pay `0.1.0`（auth 服务 token 验签并下线 `SERVICE_TOKEN`）→ 本仓切换；依赖未就绪时支付代理保持未启用（503）。
 - 不改变 `POST /enroll`、`GET /content`、`/me`、`/admin/*` 等既有接口的行为与错误口径。
-- 前置条件未满足的条目保持未完成；已具备条件的非破坏性条目可按 `0.4.5` 发布。
+- 前置条件未满足的条目保持未完成；本线改动随 `0.5.0` 发布。
 - 客户端支付入口归各自版本线：Lite 课堂消费与实践领券（继续 `lite/v0.6` 线，首版 `lite/v0.6.2`）、Studio 运营发券与消费视图（继续 `studio/v0.3` 线，首版 `studio/v0.3.2`）、Site 仅同步展示价目（不加入消费与领券入口）。
 - 管理端只读缺口：现有 `/wallet*` 只读当前登录人；Studio 需要按学员查看余额/流水/代金券/订单，provider 需补管理员只读代理（见 Studio 版本线）。
 
-### [0.5.0] — 破坏性更新（规划中）
+### [0.5.0] — 破坏性更新 · 契约冻结（待定正式版）
 
 当前已发布 `provider/v0.5.0-beta.3`（alpha.1 移除任务侧车与回退路径；alpha.3 接入 quanttide-core 核心框架：httpx / config / server；alpha.6 彻底移除侧车；beta.1 晋级 beta、契约冻结；beta.2 众包任务改按载荷 `status` 自过滤；beta.3 下线众包任务面）。上游两项已转正式版：课程云 `provider/v0.2.5`、学习云 `provider/v0.1.0`。
+
+契约面（冻结）：`GET /courses`、`GET /cohorts`、`GET /content`（`version: 3`，四类集合：课程 / 班级 / 示例 / 课时）、`GET /healthz`、`GET /me`、`POST /enroll`、`GET /enrollments`、`GET /admin/enrollments`、`PUT /admin/cohorts/{id}`、支付代理（`/wallet*`、`/orders`、`/pay*`、`/admin/wallet/*`）。
 
 - [x] 彻底移除侧车（2026-12-21）：删除 OSS 侧车读写与 `QTCLASS_CONTENT_BUCKET` / `QTCLASS_OSS_ENDPOINT` / `QTCLASS_STORE_*`、terraform 侧车桶与 RAM 策略、仓内内容同步快照；示例归课程云 `Course.examples`，班级展示投影归学习云 `Class`；qtclass 不再有自有存储
 - [x] 下线众包任务面（2026-12-22，v0.5.0-beta.3）：删除 `HTTPCrowd` / `DirCrowd` / `CrowdBase` 与 `GET /tasks` 路由；`/content` 不再带 `tasks` / `taskProgress`（`version` 仍为 3）；随 Lite 实践页（`lite/v0.6.2-beta.1`）同批下线。Studio 实践页原依赖 `/tasks`，现会报加载失败（待 Studio 侧处置）
 - [x] 下线任务侧车 `crowd/tasks.json` 与回退路径：OSS 对象备份后删除、仓库快照删除、`Source` 移除 `tasks` 键；众包不可用时 `/tasks` 与 `/content` 回 503
-- [ ] 统一 `AuthMiddleware`：既有非只读接口从「逐次回查身份云 `/userinfo`」切换为本地 RS256 验签 + `sub` 注入 context；令牌撤销、过期、错误码与 502 口径同步调整
-- [ ] 既有 `/me`、`/enroll`、`/enrollments`、`/admin/enrollments`、`/admin/cohorts/{id}` 统一接入新鉴权中间件，客户端需重新联调
-- [ ] 若业务拍板报名需校验余额或订单：`POST /enroll` 增加付费/额度门槛，改变既有免费报名语义
-- [ ] 既有 `POST /orders` 收敛为服务端定价并拒绝客户端任意 `amount`，或下线改由课堂扣费端点承接（既有行为变更）
-- [ ] 若课堂扣费改为校验报名/班级进行中/课时进度：接入学习云状态校验，未满足条件的课时访问语义调整
-- [ ] 若价格或支付字段进入 `/content`：`/content` 载荷升级 `version`（如 v3 → v4），Lite 版本闸门需同步升级
-- [ ] 若决定将部分支付配置改为启动必填（未配置即失败）：既有部署需补环境变量
-- [ ] 清理旧鉴权兼容路径或旧错误码映射
+- [x] 依赖收口（2026-12-22）：`quanttide-core-toolkit/packages/go` 升 `v0.1.0-alpha.6`（本仓用到的 `httpx` / `config` / `server` / `upstream` 包内容无变化）、`quanttide-auth-toolkit/packages/go` 升 `v0.1.3`（新增 `ErrorMapper` / `HTTPErrorWith` / `WriteHTTPErrorWith`，无破坏点）；`go vet` / `go test` 全过
+- [x] 上游正式版对齐（2026-12-22）：课程云 `provider/v0.2.5`、学习云 `provider/v0.1.0`（契约冻结）；线上 `/content` 回 200（`version: 3`）
+- [x] 文档收口：众包下线残留清理（`CONTRIBUTING.md` 的 `Source` 接口 / 目录表 / 夹具 / 数据归属，`ROADMAP.md` 版本计划与当前版本，`docs/dev-guide/auth-pay.md` 角色表）
+
+未完成的破坏性条目已移交 [0.6.0]；契约冻结后任何对外行为变更（鉴权链、错误码、载荷、权限）一律进 `0.6.0`，不得以补丁形式落 `0.5.x`。
 
 业务口径：付费不是买断课程，是记入账户额度、随学习进度逐次扣除、按交付发券；G、B 端维持询价洽谈，不走在线支付。
+
+### [0.5.x] — 非破坏性更新（规划中）
+
+契约冻结期的非破坏性增量；不得改既有接口行为、错误码或载荷结构。
+
+- [ ] 支付渠道异步回调白名单路由：不走用户 JWT 鉴权，不暴露 `X-Admin-Token`（依赖 qtcloud-pay F3/T5）
+- [ ] 我的消费记录：`GET /wallet/transactions`（已有）与订单查询对外契约在 Lite 消费页对齐文档与测试
+
+### [0.6.0] — 破坏性更新（规划中）
+
+- [ ] 统一 `AuthMiddleware`：既有非只读接口从「逐次回查身份云 `/userinfo`」切换为本地 RS256 验签 + `sub` 注入 context；令牌撤销、过期、错误码与 502 口径同步调整
+- [ ] 既有 `/me`、`/enroll`、`/enrollments`、`/admin/enrollments`、`/admin/cohorts/{id}` 统一接入新鉴权中间件，客户端需重新联调
+- [ ] 清理旧鉴权兼容路径或旧错误码映射
+- [ ] 既有 `POST /orders` 收敛为服务端定价并拒绝客户端任意 `amount`，或下线改由课堂扣费端点承接（既有行为变更）
+- [ ] 条件项（业务拍板后立项）：
+  - 若报名需校验余额或订单：`POST /enroll` 增加付费/额度门槛，改变既有免费报名语义
+  - 若课堂扣费改为校验报名 / 班级进行中 / 课时进度：接入学习云状态校验，未满足条件的课时访问语义调整
+  - 若价格或支付字段进入 `/content`：载荷升级 `version`（如 v3 → v4），Lite 版本闸门同步升级
+  - 若部分支付配置改为启动必填（未配置即失败）：既有部署补环境变量
+
+### 待重定（原实践领券，挂起）
+
+众包任务面与 Lite 实践页已于 `0.5.0-beta.3` 下线；以下原挂在 `0.4.5` 线的条目挂起，待学习云 / 课程侧口径重定后再立项：
+
+- [ ] 实践交付提交/验收写回经 qtclass-provider 转发 qtcloud-crowd（原众包链路已下线）
+- [ ] 实践交付触发点：补齐或接入任务交付提交与验收状态回写（依赖任务模型与学习云对齐）；未接通前由运营在 Studio 手工验收并发券兜底
+- [ ] 实践交付验收后自动发券：服务端以 qtcloud-auth 服务账号调用 qtcloud-pay `POST /accounts/{id}/vouchers`（`provider` 角色已具 `voucher:write`），批次号幂等 `practice:{taskSlug}:{sub}:{deliveryId}`；金额/scope/有效期来自发放规则，记录批次号 ↔ 交付记录
+- [ ] 实践发券规则读取：从 qtcloud-pay `/admin/voucher-pricing-rules` 或 qtclass 配置读取「课堂实训任务」发行参数（当前档案：100 元、`scope=all`、奖励类型/渠道），接口化后供服务端发券使用
+- [ ] 实践领券 mock 单测：验收通过发券幂等（重复验收不重发）、未通过不发、发放失败不阻断交付状态并记录可重试，钱包查券可见
 
 ## 云回归（回灌）
 

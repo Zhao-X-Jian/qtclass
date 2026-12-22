@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Changed
+
+- 依赖收口：`quanttide-core-toolkit/packages/go` `v0.1.0-alpha.4` → `v0.1.0-alpha.6`（本仓用到的 `httpx` / `config` / `server` / `upstream` 包内容无变化）、`quanttide-auth-toolkit/packages/go` `v0.1.1` → `v0.1.3`（新增 `ErrorMapper` / `HTTPErrorWith` / `WriteHTTPErrorWith`，无破坏点）；`go vet` / `go test` 全过
+- 文档补齐众包下线残留：`CONTRIBUTING.md`（`Source` 接口去掉 `Tasks`、目录表去掉已不存在的 `internal/middleware/`、夹具去掉 `crowd/`、数据归属去掉众包）、`ROADMAP.md`（新增版本计划：`0.5.0` 契约冻结 / `0.5.x` 非破坏性 / `0.6.0` 鉴权收口，`0.4.5` 线并入 `0.5.0`，原实践领券条目挂起）、`docs/dev-guide/auth-pay.md`（角色表）
+
 ## [0.5.0-beta.3] - 2026-12-22
 
 ### Removed
