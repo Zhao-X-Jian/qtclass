@@ -6,7 +6,7 @@
 
 ### 变更
 
-- lite：修复手机端白屏——构建目标压到 `es2019`（不再留 `?.` / `??` / `||=`），并在 `index.html` 加启动兜底（不支持 ES module、资源加载失败、启动异常或 8 秒无内容时给提示与「重新加载」，不再白屏）
+- lite：修复手机端白屏——构建目标压到 `es2017`（不再留 `?.` / `??` / `||=` / `catch {}` / 对象展开），并在 `index.html` 加启动兜底（不支持 ES module、资源加载失败、启动异常或 8 秒无内容时给提示与「重新加载」，不再白屏）
 - provider/v0.5.0-alpha.6：众包失败冷却与缓存 TTL 分开（10 秒），传输错误重试一次，冷启动后不再长时间 503
 - provider/v0.5.0-alpha.6：彻底移除侧车存储——示例归课程云 `Course.examples`、班级展示投影归学习云 `Class`，qtclass 无自有 OSS 桶与侧车文件；`AGENTS.md` 明令禁止侧车（课程云 `provider/v0.2.5-alpha.3`、学习云 `provider/v0.1.0-alpha.14` 同批提供字段）
 - provider/v0.5.0-alpha.5：`/content` 课时载荷带 `sortOrder`，课时顺序取课程云课程阶段编排

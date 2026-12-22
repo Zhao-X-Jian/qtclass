@@ -10,7 +10,7 @@
 
 ### Fixed
 
-- 手机端白屏：产物构建目标从 Vite 默认的 `baseline-widely-available` 压到 `es2019`，`?.` / `??` / `||=` / `??=` 不再进产物——微信内置浏览器（X5 常见 Chrome 57–84）与老系统 WebView 解析不了这类语法时整包不执行，表现为纯白屏
+- 手机端白屏：产物构建目标从 Vite 默认的 `baseline-widely-available` 压到 `es2017`，`?.` / `??` / `||=` / `??=` / `catch {}` / 对象展开都不再进产物——微信内置浏览器（X5 常见 Chromium 57–84）与老系统 WebView 解析不了这类语法时整包不执行，表现为纯白屏
 - 新增启动兜底（`index.html` 内 classic script）：不支持 ES module、资源加载失败、启动异常或 8 秒内没有任何内容时，给出「浏览器版本过低／加载失败」提示与「重新加载」按钮，不再停在白屏
 
 ### Changed

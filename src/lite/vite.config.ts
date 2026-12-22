@@ -22,9 +22,10 @@ function injectEnv() {
 export default defineConfig({
   plugins: [react(), injectEnv()],
   build: {
-    // 学员用手机打开：微信内置浏览器（X5 内核常见 Chrome 57–84）与老系统 WebView 解析不了
+    // 学员用手机打开：微信内置浏览器（X5 内核常见 Chromium 57–84）与老系统 WebView 解析不了
     // 默认 target（baseline-widely-available）留下的 `?.` / `??` / `||=` 等 ES2020+ 语法，
-    // 整包不执行，页面就是白屏。压到 es2019 让 esbuild 把这些语法降级掉。
-    target: 'es2019',
+    // 连 ES2018/2019 的 `catch {}`、对象展开也在这批内核里缺席，整包不执行就是白屏。
+    // 压到 es2017 让 esbuild 把这些语法降级掉。
+    target: 'es2017',
   },
 })
