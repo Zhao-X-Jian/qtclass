@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.5.0-beta.1] - 2026-12-22
+
+### Changed
+
+- 从 `0.5.0-alpha.6` 晋级 beta：侧车移除与上游字段归位已上线验证，`/content`（version 3）、`/courses`、`/cohorts`、`/tasks` 与班级写回进入契约冻结期；无代码变更
+
 ## [0.5.0-alpha.6] - 2026-12-21
 
 ### Breaking

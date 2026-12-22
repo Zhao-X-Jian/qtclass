@@ -6,6 +6,7 @@
 
 ### 变更
 
+- provider/v0.5.0-beta.1：`0.5.0-alpha.6` 晋级 beta——侧车移除、示例/班级展示投影归云已上线验证，对外接口与载荷进入冻结期
 - lite/v0.6.2-alpha.4：修复手机端白屏——构建目标压到 `es2017`（不再留 `?.` / `??` / `||=` / `catch {}` / 对象展开），`index.html` 加启动兜底（不支持 ES module、资源加载失败、启动异常或 8 秒无内容时给提示与「重新加载」，不再白屏），内容闸门网络失败改中文口径。旧产物只能跑在 Chrome ≥ 85 / iOS Safari ≥ 14，微信 X5 老内核与老安卓 WebView 解析失败后静默不执行，即是白屏
 - provider/v0.5.0-alpha.6：众包失败冷却与缓存 TTL 分开（10 秒），传输错误重试一次，冷启动后不再长时间 503
 - provider/v0.5.0-alpha.6：彻底移除侧车存储——示例归课程云 `Course.examples`、班级展示投影归学习云 `Class`，qtclass 无自有 OSS 桶与侧车文件；`AGENTS.md` 明令禁止侧车（课程云 `provider/v0.2.5-alpha.3`、学习云 `provider/v0.1.0-alpha.14` 同批提供字段）
