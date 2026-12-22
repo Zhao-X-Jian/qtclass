@@ -6,6 +6,7 @@
 
 ### 变更
 
+- 本轮发版：lite/v0.6.2-beta.2（报名入口收敛为学习云报名，下线班级卡外部 `signup` 展示）、site/v0.2.1（邮箱入口全部下线，三班报名与 B/G 定制合作改指学习云报名或去掉邮箱）
 - studio/v0.3.2-alpha.2：下线工作台「实践」栏目——侧栏四项（首页 / 课程 / 班级 / 账目），删除实践列表与只读详情、`TaskApi` 与 `PracticeTask`，首页概览只留课程 / 班级两张卡（随 provider `/tasks` 下线）
 - 内容：学习云补 AI写作班的班级记录（`ai-writing-1` / `vibe-writing` / 首期 / recruiting），五个班现在都能报名
 - lite/v0.6.2-beta.1：进入 beta——下线「实践」页与任务面（三页签：课程 / 学习 / 我的；`/practice`、`/tasks/:slug`、`/feedback` 重定向回课程页，任务模型 / 详情 / 评语页 / 链接核对一并移除），学习页去掉「我该做的事」块；`/content` 契约收敛为四类集合（`tasks` / `taskProgress` 移除）；连同学习页重写与去掉 `VITE_` 前缀一并定版

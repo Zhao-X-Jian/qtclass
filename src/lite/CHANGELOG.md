@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.6.2-beta.2] - 2026-12-22
+
 ### Changed
 
 - 报名入口收敛为学习云报名：班级卡不再展示外部 `signup` 链接（原指向 `mailto:` 报名邮箱），招生中的班只留「报名这个班」一枚入口，走学习云 `POST /classes/{id}/enrollments`；`models/cohort` 与 `services/contentValidation` 一并移除 `signup` 字段，学习云班级数据不再携带
