@@ -155,7 +155,7 @@ Lite 页面的内容载荷——课程、班级、示例、课时四类一次拿
 - `version`：内容载荷契约版本，当前 `3`；Lite 按它判断能否渲染，版本不认识时页面给提示，不猜字段；
 - `courses` / `lessons`：按白名单装配（见下）；课堂课程/课时带自身 `id` 与课程云来源 `sourceCourseId` / `sourceLessonId`；
 - `courses[].description`：课程简介，取自课程云 `Course.description`；`courses[].summary` 是兼容旧 Lite 的别名，值相同；
-- `cohorts`：学习云 `GET /classes` 的班级实体（核心字段与展示投影 `signup` / `note` / `sections` 都来自学习云）原样下发；
+- `cohorts`：学习云 `GET /classes` 的班级实体（核心字段与展示投影 `note` / `sections` 都来自学习云）原样下发；报名入口只有一条——学习云报名（`POST /enroll` → `POST /classes/{id}/enrollments`），外部报名链接 `signup` 已下线，云端班级数据里不再携带；
 - `examples`：课程云 `Course.examples` 实体的展示投影（装配时补上 `course` 键，只汇总已上架课程）。
 - 众包任务面已下线：载荷不再有 `tasks` / `taskProgress`（两个键均已移除）。
 
@@ -174,7 +174,7 @@ Lite 页面的内容载荷——课程、班级、示例、课时四类一次拿
 GET /cohorts
 ```
 
-班级载荷（招生状态、限额、报名窗口与入口）。全部字段（`id` / `course` / `name` / `status` / `start` / `quota` / `window` / `apply` / `signup` / `note` / `sections` / `created_at` / `updated_at`）直接取自学习云 `GET /classes` 并原样下发：
+班级载荷（招生状态、限额、报名窗口）。全部字段（`id` / `course` / `name` / `status` / `start` / `quota` / `window` / `apply` / `note` / `sections` / `created_at` / `updated_at`）直接取自学习云 `GET /classes` 并原样下发。报名入口统一为 `POST /enroll`，载荷不带外部报名链接 `signup`：
 
 ```json
 [
@@ -185,8 +185,7 @@ GET /cohorts
     "status": "recruiting",
     "quota": "免费 3~5 名",
     "window": "免费班 11 月 23 日起开放",
-    "apply": "按第 1 课交成品：自己上线的游戏网址，附一段制作说明",
-    "signup": { "label": "发邮件报名", "href": "mailto:class@quanttide.cn" }
+    "apply": "按第 1 课交成品：自己上线的游戏网址，附一段制作说明"
   }
 ]
 ```

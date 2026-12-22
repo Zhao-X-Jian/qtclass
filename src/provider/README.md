@@ -1,6 +1,6 @@
 # qtclass-provider
 
-qtclass 的数据面，应用侧集成层：**只做聚合，不自持内容、不设侧车存储**。**课程 / 课时 / 示例（含展示与编排投影）来自课程云 API**（`<API_BASE>/qtcloud-course`）；**班级（含 `signup` / `note` / `sections` 展示投影）与报名来自学习云**（`<API_BASE>/qtcloud-learn`）；身份转发 qtcloud-auth。二进制不带内容数据——改内容与展示投影走对应云，不改代码、不发版。众包任务面（原 `GET /tasks`、`/content` 的 `tasks` 与 qtcloud-crowd 上游）已随 Lite 实践页下线。
+qtclass 的数据面，应用侧集成层：**只做聚合，不自持内容、不设侧车存储**。**课程 / 课时 / 示例（含展示与编排投影）来自课程云 API**（`<API_BASE>/qtcloud-course`）；**班级（含 `note` / `sections` 展示投影）与报名来自学习云**（`<API_BASE>/qtcloud-learn`），报名入口只有学习云报名（`POST /enroll`），外部报名链接 `signup` 已下线；身份转发 qtcloud-auth。二进制不带内容数据——改内容与展示投影走对应云，不改代码、不发版。众包任务面（原 `GET /tasks`、`/content` 的 `tasks` 与 qtcloud-crowd 上游）已随 Lite 实践页下线。
 
 ## 运行
 
@@ -32,7 +32,7 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/sample-content go run ./cmd/server
 | 方法 | 路径 | 说明 |
 |------|------|------|
 | GET | `/courses` | 课程目录契约（`{"courses":[...]}`），Studio 目录与 Lite 共用 |
-| GET | `/cohorts` | 班级载荷：学习云 `GET /classes` 的班级实体（核心字段与展示投影 `signup` / `note` / `sections` 都来自学习云），原样下发 |
+| GET | `/cohorts` | 班级载荷：学习云 `GET /classes` 的班级实体（核心字段与展示投影 `note` / `sections` 都来自学习云），原样下发；报名入口统一为 `POST /enroll`，不带外部报名链接 `signup` |
 | GET | `/content` | **Lite 内容载荷**：课程、班级、示例、课时一次下发，带 `version`（Lite 按版本判断能否渲染） |
 | GET | `/healthz` | 健康检查 |
 
@@ -76,7 +76,7 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/sample-content go run ./cmd/server
 | 课程 / 课时实体及展示投影（`icon` `badge` `difficulty` `audience` `modules` `stages`；`liteId` `kicker` `phase` `lede` `steps` `tip` `foot` `type` `duration`） | 课程云 | `<API_BASE>/qtcloud-course` 的 `/courses`、`/lessons` |
 | 课程示例（`examples`：`title` / `action` / `url` / `note`） | 课程云 `Course.examples` | 同上（`/content` 下发时补上 `course` 键） |
 | 课时场景与验收标准 | 课程云 | `/lessons/{id}/scenes`、`/lessons/{id}/criteria` |
-| 班级（核心字段 + `signup` / `note` / `sections` 展示投影）与报名 | 学习云 | `<API_BASE>/qtcloud-learn`（`/classes`、`/enrollments` 等） |
+| 班级（核心字段 + `note` / `sections` 展示投影）与报名 | 学习云 | `<API_BASE>/qtcloud-learn`（`/classes`、`/enrollments` 等） |
 
 众包任务定义（原 `qtcloud-crowd` 上游）已不再接入。
 

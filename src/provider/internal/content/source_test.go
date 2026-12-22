@@ -56,8 +56,12 @@ func TestDirSourceServesEndpoints(t *testing.T) {
 	if !strings.Contains(string(cohorts), "demo-programming-1") {
 		t.Fatalf("cohorts 缺班级: %.200s", cohorts)
 	}
-	if !strings.Contains(string(cohorts), `"signup"`) || !strings.Contains(string(cohorts), `"sections"`) {
-		t.Fatalf("cohorts 应带学习云下发的展示投影: %.200s", cohorts)
+	if !strings.Contains(string(cohorts), `"note"`) || !strings.Contains(string(cohorts), `"sections"`) {
+		t.Fatalf("cohorts 应带学习云下发的展示投影（note / sections）: %.200s", cohorts)
+	}
+	// 外部报名链接已下线：报名入口统一走学习云 enrollments
+	if strings.Contains(string(cohorts), `"signup"`) {
+		t.Fatalf("cohorts 不应再带 signup: %.200s", cohorts)
 	}
 
 	body, err := src.Content()

@@ -39,7 +39,7 @@ func TestCohortsForwardsLearningClasses(t *testing.T) {
 		{
 			ID: "demo-a", Course: "c1", Name: "首期", Status: "running", Quota: "免费 5 名",
 			CreatedAt: "2026-01-01T00:00:00Z", UpdatedAt: "2026-01-02T00:00:00Z",
-			Signup:   &learn.Signup{Label: "发邮件", Href: "mailto:class@example.com"},
+			Signup:   &learn.Signup{Label: "示例入口", Href: "https://example.com/entry"},
 			Note:     "保留备注",
 			Sections: []learn.Section{{Label: "安排", Items: []string{"第 1 周"}}},
 		},
@@ -90,7 +90,7 @@ func TestCohortsEmptyAndRequiresLearning(t *testing.T) {
 func TestUpdateCohortDelegatesToLearning(t *testing.T) {
 	fake := &fakeLearning{updated: learn.Class{
 		ID: "demo-a", Course: "c1", Name: "首期", Status: "running", Quota: "免费 5 名",
-		Signup: &learn.Signup{Label: "发邮件", Href: "mailto:class@example.com"},
+		Signup: &learn.Signup{Label: "示例入口", Href: "https://example.com/entry"},
 	}}
 	src := NewAggregate(nil, fake)
 

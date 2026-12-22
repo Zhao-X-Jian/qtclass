@@ -36,7 +36,7 @@ func (s *stubLearning) UpdateClass(_ context.Context, id string, patch learn.Cla
 	row := learn.Class{
 		ID: "demo-a", Course: "c1", Name: "首期", Status: "recruiting", Quota: "免费 3 名",
 		Start:  "旧日期",
-		Signup: &learn.Signup{Label: "发邮件", Href: "mailto:class@example.com"},
+		Signup: &learn.Signup{Label: "示例入口", Href: "https://example.com/entry"},
 	}
 	if patch.Status != nil {
 		row.Status = *patch.Status

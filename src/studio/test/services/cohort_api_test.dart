@@ -24,7 +24,7 @@ final _cohorts = [
     'status': 'running',
     'start': '示例开班日',
     'quota': '免费 3~5 名',
-    'signup': {'label': '发邮件', 'href': 'mailto:demo@example.com'},
+    'signup': {'label': '示例入口', 'href': 'https://example.com/entry'},
   },
 ];
 

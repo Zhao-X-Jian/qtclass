@@ -140,7 +140,7 @@ func TestListClassesDecodesDisplayProjection(t *testing.T) {
 			return
 		}
 		_, _ = w.Write([]byte(`[{"id":"c1","course":"demo","name":"首期","status":"recruiting",
-			"signup":{"label":"发邮件报名","href":"mailto:class@example.com"},
+			"signup":{"label":"示例入口","href":"https://example.com/entry"},
 			"note":"招生备注",
 			"sections":[{"label":"安排","items":["第 1 周","第 2 周"]}]}]`))
 	}))
@@ -151,7 +151,7 @@ func TestListClassesDecodesDisplayProjection(t *testing.T) {
 		t.Fatalf("ListClasses = %+v, err=%v", rows, err)
 	}
 	row := rows[0]
-	if row.Signup == nil || row.Signup.Label != "发邮件报名" || row.Signup.Href != "mailto:class@example.com" {
+	if row.Signup == nil || row.Signup.Label != "示例入口" || row.Signup.Href != "https://example.com/entry" {
 		t.Fatalf("signup = %+v", row.Signup)
 	}
 	if row.Note != "招生备注" || len(row.Sections) != 1 || len(row.Sections[0].Items) != 2 {
