@@ -41,17 +41,12 @@ describe('课堂页招生卡片', () => {
     expect(within(screen.getByRole('link', { name: /AI 创意班/ })).getByText('招生中')).toBeInTheDocument()
   })
 
-  it('定制合作走邮件洽谈', () => {
+  it('定制合作不再挂邮箱或外部入口', () => {
     window.history.pushState({}, '', '/classroom')
     render(<App />)
-    expect(screen.getByRole('link', { name: /G 端 · 校企合作/ })).toHaveAttribute(
-      'href',
-      'mailto:class@quanttide.com',
-    )
-    expect(screen.getByRole('link', { name: /B 端 · 企业定制/ })).toHaveAttribute(
-      'href',
-      'mailto:class@quanttide.com',
-    )
+    expect(document.body.innerHTML).not.toMatch(/mailto:/)
+    expect(screen.queryByText(/发邮件/)).toBeNull()
+    expect(within(screen.getByText('B 端 · 企业定制').closest('.learnCard') as HTMLElement).queryByRole('link')).toBeNull()
   })
 })
 

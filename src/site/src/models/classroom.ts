@@ -37,28 +37,20 @@ export const CLASSROOM_COURSES: ClassroomCourse[] = [
   },
 ]
 
-// 标准课之外的企业与高校合作，按需求单独洽谈
+// 标准课之外的企业与高校合作，按需求单独洽谈（不再提供邮箱入口）
 export type CustomOffer = {
   name: string
   summary: string
-  action: string
-  href: string
 }
-
-const CUSTOM_EMAIL = 'class@quanttide.com'
 
 export const CUSTOM_OFFERS: CustomOffer[] = [
   {
     name: 'B 端 · 企业定制',
     summary: '以真实业务任务为教材的企业培训，按团队需求定制内容与节奏。',
-    action: '发邮件洽谈',
-    href: `mailto:${CUSTOM_EMAIL}`,
   },
   {
     name: 'G 端 · 校企合作',
     summary: '为高校定制完整课程方案：课程体系、讲义与实验、授课与考核，教学与教研按合同合作。',
-    action: '发邮件洽谈',
-    href: `mailto:${CUSTOM_EMAIL}`,
   },
 ]
 

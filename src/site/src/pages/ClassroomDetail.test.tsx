@@ -11,7 +11,7 @@ describe('班级详情页', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: '量潮课堂AI编程招生公告' }),
     ).toBeInTheDocument()
-    expect(screen.getAllByText(/class@quanttide\.com/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/class@quanttide\.com/)).toBeNull()
     expect(screen.getByRole('link', { name: /返回课堂/ })).toHaveAttribute('href', '/classroom')
     expect(screen.getByRole('link', { name: /量潮课堂Lite/ })).toHaveAttribute(
       'href',

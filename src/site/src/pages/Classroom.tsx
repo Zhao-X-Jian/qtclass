@@ -49,15 +49,12 @@ function Classroom() {
 
         <div className="learnGrid customGrid">
           {CUSTOM_OFFERS.map((offer) => (
-            <a key={offer.name} className="learnCard" href={offer.href}>
+            <div key={offer.name} className="learnCard">
               <div className="courseTop">
                 <h3>{offer.name}</h3>
               </div>
               <p className="summary">{offer.summary}</p>
-              <span className="courseHomeLink">
-                {offer.action} ›
-              </span>
-            </a>
+            </div>
           ))}
         </div>
       </section>
