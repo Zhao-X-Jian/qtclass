@@ -11,8 +11,8 @@
 | 版本 | 状态 | 范围 |
 |------|------|------|
 | `0.5.0-beta.3` | 已发布（2026-12-22） | 侧车彻底移除、众包任务面下线、依赖收口；上游两云对齐正式版（课程云 `provider/v0.2.5`、学习云 `provider/v0.1.0`） |
-| `0.5.0-beta.4` | 进行中 · 鉴权与订单已收口 | 统一 `AuthMiddleware`（本地 RS256 验签）、旧鉴权路径清理与 `POST /orders` 服务端定价收敛已完成；支付回调白名单待 qtcloud-pay F3/T5 |
-| `0.5.0-beta.5` | 规划中 · 条件项 | 业务拍板后立项：报名校验余额/订单、课堂扣费校验学习云状态、价格进 `/content`（`version` v4）、支付配置启动必填 |
+| `0.5.0-beta.4` | 已发布（2026-12-22） | 统一 `AuthMiddleware`（本地 RS256 验签）、旧鉴权路径清理、`POST /orders` 服务端定价收敛、消费记录契约文档、`sortOrder` 修复与依赖收口 |
+| `0.5.0-beta.5` | 规划中 · 条件项 | 支付回调白名单（待 qtcloud-pay F3/T5）与业务拍板后立项的条件项：报名校验余额/订单、课堂扣费校验学习云状态、价格进 `/content`（`version` v4）、支付配置启动必填 |
 | `0.5.0` | 待定（beta 线收口后定版） | 契约冻结；此后非破坏性归 `0.5.x`、破坏性归 `0.6.0` |
 
 原 `0.4.5` 非破坏性线未单独定版，全部改动并入 `0.5.0` 线；剩余条目压缩为一组 beta（`0.5.0-beta.4` / `beta.5`），不再单开 `0.5.x` / `0.6.0` 版本线；原实践领券条目挂起（见下）。
@@ -101,7 +101,7 @@
 
 ### [0.5.0] — beta 线（收口中，待定正式版）
 
-当前已发布 `provider/v0.5.0-beta.3`（alpha.1 移除任务侧车与回退路径；alpha.3 接入 quanttide-core 核心框架：httpx / config / server；alpha.6 彻底移除侧车；beta.1 晋级 beta、契约冻结；beta.2 众包任务改按载荷 `status` 自过滤；beta.3 下线众包任务面）。上游两项已转正式版：课程云 `provider/v0.2.5`、学习云 `provider/v0.1.0`。
+当前已发布 `provider/v0.5.0-beta.4`（alpha.1 移除任务侧车与回退路径；alpha.3 接入 quanttide-core 核心框架：httpx / config / server；alpha.6 彻底移除侧车；beta.1 晋级 beta、契约冻结；beta.2 众包任务改按载荷 `status` 自过滤；beta.3 下线众包任务面；beta.4 统一鉴权中间件与 `POST /orders` 服务端定价收敛）。上游两项已转正式版：课程云 `provider/v0.2.5`、学习云 `provider/v0.1.0`。
 
 契约面（`0.5.0` 定版时冻结）：`GET /courses`、`GET /cohorts`、`GET /content`（`version: 3`，四类集合：课程 / 班级 / 示例 / 课时）、`GET /healthz`、`GET /me`、`POST /enroll`、`GET /enrollments`、`GET /admin/enrollments`、`PUT /admin/cohorts/{id}`、支付代理（`/wallet*`、`/orders`、`/pay*`、`/admin/wallet/*`）。
 
@@ -116,19 +116,19 @@
 
 业务口径：付费不是买断课程，是记入账户额度、随学习进度逐次扣除、按交付发券；G、B 端维持询价洽谈，不走在线支付。
 
-#### `0.5.0-beta.4` — 鉴权与订单收口（进行中）
+#### `0.5.0-beta.4` — 鉴权与订单收口（已发布 2026-12-22）
 
-随本版带上当前 `[Unreleased]` 待发项（`/content` 课时 `sortOrder` 改按课程云 `/lessons` 返回顺序、依赖收口）。
+随本版带上 `/content` 课时 `sortOrder` 改按课程云 `/lessons` 返回顺序、依赖收口与消费记录契约文档。
 
 - [x] 统一 `AuthMiddleware`（2026-12-22）：`internal/auth` 本地 RS256 验签身份云访问令牌（公钥缺省取 `<API_BASE>/qtcloud-auth/jwks`，`QTCLASS_AUTH_JWKS_URL` / `QTCLASS_AUTH_PUBLIC_KEY` 可覆盖），验签通过把 `sub` 与 claims 注入请求上下文；缺凭据 / 无效 401 `authorization_required`，过期 401 `token_expired`，本地验签不再出 502；长期令牌（`qtpat_`）不走本地验签
 - [x] 既有 `/me`、`/enroll`、`/enrollments`、`/admin/enrollments`、`/admin/cohorts/{id}` 与支付代理路由统一接入新鉴权中间件（只读契约与 `/healthz` 公开）；管理员 `role=admin` 先看 claims `roles`，无时回查 `/userinfo`（访问令牌当前只签 `sub` / `aud` / `exp`）
 - [x] 清理旧鉴权路径：移除各 handler 逐次 `UserInfo` 鉴权，失败口径收敛到 `internal/auth`；`/me` 资料与管理员角色回查保留 `writeAuthError` 映射
 - [x] 既有 `POST /orders` 收敛为服务端定价并拒绝客户端任意 `amount`（2026-12-22）：必须带 `product_id`，按商品目录取价（`scope` 取商品目录，未知 / 未上架商品 404）；客户端传 `amount` 回 400 `amount not allowed`；`account_id` / `customer_id` 仍由服务端注入
-- [ ] 支付渠道异步回调白名单路由：不走用户 JWT 鉴权，不暴露 `X-Admin-Token`（依赖 qtcloud-pay F3/T5；pay 尚无回调端点，待上游交付）
 - [x] 我的消费记录：`GET /wallet/transactions` 与 `GET /orders/{id}` 对外契约已在 API 参考补全返回字段（对齐 Lite 钱包页类型与单测）；provider 单测覆盖流水、订单归属与课堂消费，Lite 钱包页 / `pay` 服务测试覆盖消费流水展示
 
 #### `0.5.0-beta.5` — 条件项（业务拍板后立项）
 
+- [ ] 支付渠道异步回调白名单路由（自 beta.4 移入）：不走用户 JWT 鉴权，不暴露 `X-Admin-Token`（依赖 qtcloud-pay F3/T5；pay 尚无回调端点，待上游交付）
 - [ ] 若报名需校验余额或订单：`POST /enroll` 增加付费/额度门槛，改变既有免费报名语义
 - [ ] 若课堂扣费改为校验报名 / 班级进行中 / 课时进度：接入学习云状态校验，未满足条件的课时访问语义调整
 - [ ] 若价格或支付字段进入 `/content`：载荷升级 `version`（如 v3 → v4），Lite 版本闸门同步升级

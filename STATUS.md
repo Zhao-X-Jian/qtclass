@@ -12,7 +12,7 @@
 | Studio (`src/studio`) | v0.3.2-alpha.2 | 已发布（预发布版） |
 | Lite (`src/lite`) | v0.6.2-beta.2 | 已发布（预发布版） |
 | Site (`src/site`) | v0.2.1 | 已发布（正式版） |
-| Provider (`src/provider`) | v0.5.0-beta.3 | 已发布（预发布版）；`0.5.0` 正式版待定（见 `src/provider/ROADMAP.md` 版本计划） |
+| Provider (`src/provider`) | v0.5.0-beta.4 | 已发布（预发布版）；`0.5.0` 正式版待定（见 `src/provider/ROADMAP.md` 版本计划） |
 | CLI | — | 无 |
 
 ### Studio
@@ -29,4 +29,4 @@ Flutter 课堂管理 + 互动播放器。数据经 provider（`QTCLASS_API_BASE_
 
 ### Provider
 
-数据面（Go，FC 部署）：聚合课程云 `qtcloud-course`（课程 / 课时 / 示例）与学习云 `qtcloud-learn`（班级含展示投影与报名），身份转发 `qtcloud-auth`；无自有存储（无侧车），众包任务面已下线；上线 `api.quanttide.com/qtclass`。上游两云已转正式版（课程云 `provider/v0.2.5`、学习云 `provider/v0.1.0`）；本服务 `v0.5.0-beta.3` 契约冻结，`v0.5.0` 正式版待定。
+数据面（Go，FC 部署）：聚合课程云 `qtcloud-course`（课程 / 课时 / 示例）与学习云 `qtcloud-learn`（班级含展示投影与报名），身份转发 `qtcloud-auth`；无自有存储（无侧车），众包任务面已下线；上线 `api.quanttide.com/qtclass`。上游两云已转正式版（课程云 `provider/v0.2.5`、学习云 `provider/v0.1.0`）；本服务 `v0.5.0-beta.4` 契约冻结，`v0.5.0` 正式版待定。

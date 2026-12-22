@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.0-beta.4] - 2026-12-22
+
 ### Changed
 
 - `POST /orders` 收敛为服务端定价：必须带 `product_id` 并按商品目录取价（拒绝客户端 `amount`，400 `amount not allowed`；`scope` 取商品目录；未知 / 未上架商品 404）；`account_id` / `customer_id` 仍由服务端注入，`order_id` 规则不变
