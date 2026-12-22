@@ -18,10 +18,11 @@
 
 | 改什么 | 还要一起改 |
 |--------|-----------|
-| 加/改端点 | `internal/handler/` → `cmd/server/buildRouter` → README 接口表 → 网关路由 → CHANGELOG → 测试 |
+| 加/改端点 | `internal/handler/` → `cmd/server/buildRouter`（需登录的用 `protect(...)`）→ README 接口表 → 网关路由 → CHANGELOG → 测试 |
 | 载荷结构或 `version` | `internal/content/content.go` 的装配 → lite 侧解析 → e2e 断言 → CHANGELOG |
 | 课程 / 课时 / 示例字段 | toolkit `packages/go/pkg` → 课程云 provider 契约（实体字段）→ 本仓 `internal/content/cloud.go` → 夹具 `cloud/courses.json` |
 | 班级字段或展示投影 | 学习云 toolkit / provider 契约（`Class`）→ 本仓 `internal/learn/client.go` → 夹具 `learn/classes.json` |
+| 鉴权方式或公钥 | `internal/auth/`（`tokenverify` + `jwks`）→ `internal/config`（`QTCLASS_AUTH_JWKS_URL` / `QTCLASS_AUTH_PUBLIC_KEY`）→ README / API 参考 / CONTRIBUTING 失败口径 → 测试（`internal/auth/authtest`） |
 | 任务书字段 | 已下线（原 qtcloud-crowd → `internal/content/crowd.go` → 夹具 `crowd/tasks.json`，2026-12-22 移除） |
 | 测试夹具 | `tests/fixtures/sample-content/` 与契约同构，按云分目录不强加新文件 |
 

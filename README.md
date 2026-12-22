@@ -19,7 +19,7 @@
 | 展示站 | `src/site` | React + Vite | 招生门面，对外介绍与课程展示 |
 | Studio | `src/studio` | Flutter | 教学与管理工作台 + 互动播放器，登录后使用 |
 | Lite | `src/lite` | React + Vite | 学员面，匿名读课程、上课 |
-| Provider | `src/provider` | Go | 数据面，聚合课程云与学习云、身份转发身份云；客户端唯一依赖的服务端 |
+| Provider | `src/provider` | Go | 数据面，聚合课程云与学习云；身份令牌本地 RS256 验签，资料与角色回查身份云；客户端唯一依赖的服务端 |
 | CLI | `src/cli` | Rust | 骨架，内置 skills 框架（对齐 qtcloud-cli） |
 
 ## 仓库结构

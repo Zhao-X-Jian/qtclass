@@ -43,13 +43,13 @@ type CloudEnrollmentHandler struct {
 	Learn *learn.Client
 }
 
-func NewCloudEnrollmentHandler(auth *identity.Client, learnClient *learn.Client) *CloudEnrollmentHandler {
-	return &CloudEnrollmentHandler{Auth: auth, Learn: learnClient}
+func NewCloudEnrollmentHandler(authClient *identity.Client, learnClient *learn.Client) *CloudEnrollmentHandler {
+	return &CloudEnrollmentHandler{Auth: authClient, Learn: learnClient}
 }
 
 // Enroll POST /enroll：学员报名一个班（学习云按 Bearer sub 记录，重复报名幂等）。
 func (h *CloudEnrollmentHandler) Enroll(w http.ResponseWriter, r *http.Request) {
-	user, ok := h.authenticate(w, r)
+	p, ok := principal(w, r)
 	if !ok {
 		return
 	}
@@ -73,7 +73,7 @@ func (h *CloudEnrollmentHandler) Enroll(w http.ResponseWriter, r *http.Request) 
 	}
 	httpx.WriteJSON(w, status, enrollResponse{
 		Enrollment: Enrollment{
-			Subject:   user.Sub,
+			Subject:   p.Subject,
 			Username:  row.Username,
 			CohortID:  req.CohortID,
 			CreatedAt: parseLearnTime(row.CreatedAt),
@@ -84,7 +84,7 @@ func (h *CloudEnrollmentHandler) Enroll(w http.ResponseWriter, r *http.Request) 
 
 // List GET /enrollments：当前登录人的报名列表。
 func (h *CloudEnrollmentHandler) List(w http.ResponseWriter, r *http.Request) {
-	user, ok := h.authenticate(w, r)
+	p, ok := principal(w, r)
 	if !ok {
 		return
 	}
@@ -96,7 +96,7 @@ func (h *CloudEnrollmentHandler) List(w http.ResponseWriter, r *http.Request) {
 	out := make([]Enrollment, 0, len(rows))
 	for _, row := range rows {
 		out = append(out, Enrollment{
-			Subject:   user.Sub,
+			Subject:   p.Subject,
 			Username:  row.Username,
 			CohortID:  row.ClassID,
 			CreatedAt: parseLearnTime(row.CreatedAt),
@@ -107,12 +107,7 @@ func (h *CloudEnrollmentHandler) List(w http.ResponseWriter, r *http.Request) {
 
 // AdminList GET /admin/enrollments：后台看报名。需身份云 role=admin。
 func (h *CloudEnrollmentHandler) AdminList(w http.ResponseWriter, r *http.Request) {
-	user, ok := h.authenticate(w, r)
-	if !ok {
-		return
-	}
-	if !isAdmin(user) {
-		httpx.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "admin required"})
+	if !requireAdmin(w, r, h.Auth) {
 		return
 	}
 	classID := r.URL.Query().Get("cohortId")
@@ -147,15 +142,6 @@ func (h *CloudEnrollmentHandler) AdminList(w http.ResponseWriter, r *http.Reques
 		counts = map[string]int{}
 	}
 	httpx.WriteJSON(w, http.StatusOK, adminListResponse{Enrollments: out, Counts: counts})
-}
-
-func (h *CloudEnrollmentHandler) authenticate(w http.ResponseWriter, r *http.Request) (identity.User, bool) {
-	user, err := h.Auth.UserInfo(r.Context(), r.Header.Get("Authorization"))
-	if err != nil {
-		writeAuthError(w, err)
-		return identity.User{}, false
-	}
-	return user, true
 }
 
 func parseLearnTime(value string) time.Time {

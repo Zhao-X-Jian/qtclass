@@ -1,6 +1,6 @@
 # qtclass-provider
 
-qtclass 的数据面，应用侧集成层：**只做聚合，不自持内容、不设侧车存储**。**课程 / 课时 / 示例（含展示与编排投影）来自课程云 API**（`<API_BASE>/qtcloud-course`）；**班级（含 `note` / `sections` 展示投影）与报名来自学习云**（`<API_BASE>/qtcloud-learn`），报名入口只有学习云报名（`POST /enroll`），外部报名链接 `signup` 已下线；身份转发 qtcloud-auth。二进制不带内容数据——改内容与展示投影走对应云，不改代码、不发版。众包任务面（原 `GET /tasks`、`/content` 的 `tasks` 与 qtcloud-crowd 上游）已随 Lite 实践页下线。
+qtclass 的数据面，应用侧集成层：**只做聚合，不自持内容、不设侧车存储**。**课程 / 课时 / 示例（含展示与编排投影）来自课程云 API**（`<API_BASE>/qtcloud-course`）；**班级（含 `note` / `sections` 展示投影）与报名来自学习云**（`<API_BASE>/qtcloud-learn`），报名入口只有学习云报名（`POST /enroll`），外部报名链接 `signup` 已下线；身份令牌经本地 RS256 验签（公钥来自身份云 `qtcloud-auth` 的 `/jwks` 或静态公钥），账号资料与平台角色仍回查 `/userinfo`。二进制不带内容数据——改内容与展示投影走对应云，不改代码、不发版。众包任务面（原 `GET /tasks`、`/content` 的 `tasks` 与 qtcloud-crowd 上游）已随 Lite 实践页下线。
 
 ## 运行
 
@@ -24,6 +24,8 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/sample-content go run ./cmd/server
 | `QTCLASS_COURSE_DIR` | 空 | 本地课程云导出目录（`courses.json` / `lessons.json`）；配了 `QTCLASS_CONTENT_DIR` 但未配本项时用 `<ContentDir>/cloud` |
 | `QTCLOUD_PAY_API_BASE` | 空 | 支付云基址（如 `https://api.quanttide.com/qtcloud-pay`）；与 qtcloud-auth 服务账号凭据同时配置才启用支付代理 |
 | `QTCLOUD_AUTH_CLIENT_ID` / `QTCLOUD_AUTH_CLIENT_SECRET` | 空 | qtcloud-auth 服务账号凭据，以 `client_credentials` 换取短期服务 JWT；与支付云基址同时配置才启用支付代理 |
+| `QTCLASS_AUTH_JWKS_URL` | 空 | 身份云 JWKS 端点；留空时派生 `<API_BASE>/qtcloud-auth/jwks` |
+| `QTCLASS_AUTH_PUBLIC_KEY` | 空 | 静态身份云公钥（PEM 或 base64(PEM) 单行）；配了则不再拉 JWKS，优先于 JWKS URL |
 
 ## 接口
 
@@ -38,11 +40,11 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/sample-content go run ./cmd/server
 
 原 `GET /tasks`（众包任务清单）已下线，请求落入未匹配路由（404）。
 
-登录后可用，`Authorization: Bearer <qtcloud-auth 签发的令牌>`：
+登录后可用，`Authorization: Bearer <qtcloud-auth 签发的访问令牌>`。令牌经本地 RS256 验签（公钥配置见上表），`sub` 注入请求上下文；缺凭据或无效 401 `authorization_required`，过期 401 `token_expired`（均带 RFC 6750 `WWW-Authenticate`）。长期令牌（`qtpat_`）不走本地验签，一律 401。
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/me` | 身份转发，回 qtcloud-auth `/userinfo` 的结果 |
+| GET | `/me` | 账号资料：回查 qtcloud-auth `/userinfo` 的结果（令牌已由中间件本地验签） |
 | POST | `/enroll` | 报名一个班，body `{"cohortId":"..."}`；新建回 201，此前报过回 200 并带 `created:false` |
 | GET | `/enrollments` | 当前登录人的报名列表（lite 判断「已报名」用） |
 | GET | `/admin/enrollments` | 全量明细 + 各班计数，可带 `?cohortId=` 过滤；需身份云 `role=admin`，普通账号 403 |
@@ -66,6 +68,8 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/sample-content go run ./cmd/server
 `/enroll` 的拒绝面：班不在班级表里 404；班存在但不是 `recruiting` 回 409 并带实际 `status`；学习云读不到回 503——不把上游失联伪装成「班不存在」。
 
 `PUT /admin/cohorts/{id}` 只改 body 中出现的字段（`course` / `name` / `status` / `start` / `quota` / `window` / `apply`，可选字段传空串清空），写入学习云 Class；`signup` / `note` / `sections` 等展示字段由学习云持有，本服务原样透传；未知班 404，非法状态 400，回退或跳级 409（`invalid status transition`），写失败 500，上游读不到 503。
+
+管理员判定：先看令牌 claims 的 `roles`；qtcloud-auth 访问令牌目前只签 `sub` / `aud` / `exp`（无角色 claim），没有时回查 `/userinfo` 取 `role`（`admin`），角色事实源仍是身份云。
 
 ## 数据来源（无侧车）
 

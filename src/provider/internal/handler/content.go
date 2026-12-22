@@ -1,4 +1,4 @@
-// Package handler 提供 qtclass-provider 的 HTTP 处理器：内容下发与身份转发。
+// Package handler 提供 qtclass-provider 的 HTTP 处理器：内容下发、账号资料与报名/支付代理。
 package handler
 
 import (

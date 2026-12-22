@@ -40,7 +40,7 @@ flowchart TD
 
     PC -- "GET /courses · /lessons · /lessons/{id}/scenes · /criteria · 超时 5s · 缓存 60s" --> PQ
     PL -- "GET /classes · /enrollments · 超时 5s · 缓存 60s" --> PQ
-    AUTH -- "GET /userinfo" --> PQ
+    AUTH -- "GET /jwks（验签公钥）· GET /userinfo（资料与角色）" --> PQ
 
     PQ --> STUDIO["Studio · 目录与编排"]
     PQ --> LITE["Lite · 学员面"]

@@ -9,7 +9,8 @@ qtclass provider 的 HTTP 接口清单。qtclass 是客户端唯一依赖的服�
 - 请求与响应均为 JSON；错误响应统一为 `{"error":"..."}`（个别接口附带补充字段，见各接口）；
 - 状态码：200 成功、201 新建、400 参数非法、401 未认证、403 无权限、404 资源不存在、409 状态冲突、500 服务端错误、502 身份上游不可用、503 内容不可用；
 - 认证：只读接口（`/courses` `/content` `/cohorts`）与 `/healthz` 无需认证。
-- 认证：`/me` `/enroll` `/enrollments` `/admin/enrollments` `/admin/cohorts/{id}` 以及支付代理路由（`/wallet*` `/orders` `/pay*` `/admin/wallet/*`）需 Bearer 令牌，其中 `/admin/*` 需 `role=admin`。
+- 认证：`/me` `/enroll` `/enrollments` `/admin/enrollments` `/admin/cohorts/{id}` 以及支付代理路由（`/wallet*` `/orders` `/pay*` `/admin/wallet/*`）需 Bearer 访问令牌，其中 `/admin/*` 需 `role=admin`。
+- 鉴权方式：令牌经本地 RS256 验签（公钥来自身份云 `/jwks`，`QTCLASS_AUTH_JWKS_URL` 或静态 `QTCLASS_AUTH_PUBLIC_KEY` 可覆盖），`sub` 取自令牌；管理端 `role=admin` 由身份云 `/userinfo` 判定（访问令牌当前不带角色 claim）；长期令牌（`qtpat_`）不走本地验签。
 - 上游：`QTCLASS_API_BASE_URL` 派生身份云 `<base>/qtcloud-auth`、课程云 `<base>/qtcloud-course`、学习云 `<base>/qtcloud-learn`。
 - 内容来源：本地夹具用 `QTCLASS_CONTENT_DIR`（`cloud/` 课程云导出）；生产课程云 / 学习云均经 `QTCLASS_API_BASE_URL` 派生上游读取。qtclass 不存副本、无侧车。
 - 学习云读接口：60 秒缓存、超时 5 秒、失败陈旧降级。
@@ -216,7 +217,7 @@ Authorization: Bearer <token>
 }
 ```
 
-- 身份判定不本地化，一律回查身份云；`role` 为平台角色（`admin` 或空）；
+- 令牌有效性由鉴权中间件本地 RS256 验签；账号资料仍回查身份云 `/userinfo`，`role` 为平台角色（`admin` 或空）；
 - 认证失败见下方「认证失败口径」。
 
 ### 报名一个班
@@ -284,7 +285,7 @@ Authorization: Bearer <token>
 ```
 
 - `counts` 为各班报名数（班级 id → 条数），不受 `cohortId` 过滤影响；
-- 管理员判定只看身份云给的角色，本服务不维护管理员名单。
+- 管理员判定：先看令牌 claims 的 `roles`，无时回查身份云 `/userinfo` 取 `role`；本服务不维护管理员名单。
 
 ### 更新班级
 
@@ -318,10 +319,13 @@ Authorization: Bearer <token>
 
 | 状态码 | `error` | 触发 |
 |--------|---------|------|
-| 401 | `token_revoked` | 长期令牌已撤销（提示重建令牌） |
-| 401 | `token_expired` | 长期令牌已过期 |
-| 401 | `authorization required` | 缺少或无效凭据 |
-| 502 | `auth upstream unavailable` | 身份云故障，不放行 |
+| 401 | `authorization_required` | 缺少凭据、签名不符或令牌格式无效 |
+| 401 | `token_expired` | 访问令牌已过期 |
+| 502 | `auth_upstream_unavailable` | 身份云故障（仅 `/me` 资料与管理员角色回查 `/userinfo` 时；本地验签不产生 502） |
+
+- 401 / 403 带 RFC 6750 `WWW-Authenticate`（缺凭据 `Bearer`，无效 / 过期按错误类型给 challenge）；
+- 令牌撤销（`token_revoked`）本地验签无法识别——访问令牌是无状态 JWT，撤销在过期前不生效；
+- 长期令牌（`qtpat_`）不走本地验签，认证一律 401。
 
 ## 支付代理（qtcloud-pay）
 

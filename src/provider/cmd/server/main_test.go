@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/quanttide/qtclass-provider/internal/auth/authtest"
 	"github.com/quanttide/qtclass-provider/internal/config"
 )
 
@@ -42,14 +43,24 @@ func startMockUpstream(t *testing.T) *httptest.Server {
 	return srv
 }
 
-func newTestServer(t *testing.T) *httptest.Server {
+// newTestServer 起服务并返回可用的 Bearer 令牌（测试密钥本地签发，公钥配进服务）。
+func newTestServer(t *testing.T) (*httptest.Server, string) {
 	t.Helper()
 	up := startMockUpstream(t)
+	key, err := authtest.Generate()
+	if err != nil {
+		t.Fatalf("generate auth key: %v", err)
+	}
+	token, err := key.Sign(map[string]any{"sub": "sub-1", "username": "zhangsan"})
+	if err != nil {
+		t.Fatalf("sign token: %v", err)
+	}
 	cfg := &config.Config{
 		Addr:       ":0",
 		APIBaseURL: up.URL,
 		// 内容走合成夹具目录（不引用线上内容快照）
-		ContentDir: filepath.Join("..", "..", "..", "..", "tests", "fixtures", "sample-content"),
+		ContentDir:    filepath.Join("..", "..", "..", "..", "tests", "fixtures", "sample-content"),
+		AuthPublicKey: key.PublicPEM,
 	}
 	app, err := buildRouter(cfg)
 	if err != nil {
@@ -57,11 +68,11 @@ func newTestServer(t *testing.T) *httptest.Server {
 	}
 	srv := httptest.NewServer(app.Handler())
 	t.Cleanup(srv.Close)
-	return srv
+	return srv, token
 }
 
 func TestCourses(t *testing.T) {
-	srv := newTestServer(t)
+	srv, _ := newTestServer(t)
 	resp, err := http.Get(srv.URL + "/courses")
 	if err != nil {
 		t.Fatal(err)
@@ -80,7 +91,7 @@ func TestCourses(t *testing.T) {
 }
 
 func TestCohorts(t *testing.T) {
-	srv := newTestServer(t)
+	srv, _ := newTestServer(t)
 	resp, err := http.Get(srv.URL + "/cohorts")
 	if err != nil {
 		t.Fatal(err)
@@ -95,7 +106,7 @@ func TestCohorts(t *testing.T) {
 }
 
 func TestTasksOffline(t *testing.T) {
-	srv := newTestServer(t)
+	srv, _ := newTestServer(t)
 	resp, err := http.Get(srv.URL + "/tasks")
 	if err != nil {
 		t.Fatal(err)
@@ -107,12 +118,12 @@ func TestTasksOffline(t *testing.T) {
 }
 
 func TestUpdateCohortRejectsNonAdmin(t *testing.T) {
-	srv := newTestServer(t)
+	srv, token := newTestServer(t)
 	req, err := http.NewRequest(http.MethodPut, srv.URL+"/admin/cohorts/demo-programming-1", strings.NewReader(`{"quota":"x"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	req.Header.Set("Authorization", "Bearer jwt-1")
+	req.Header.Set("Authorization", "Bearer "+token)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
@@ -124,7 +135,7 @@ func TestUpdateCohortRejectsNonAdmin(t *testing.T) {
 }
 
 func TestContent(t *testing.T) {
-	srv := newTestServer(t)
+	srv, _ := newTestServer(t)
 	resp, err := http.Get(srv.URL + "/content")
 	if err != nil {
 		t.Fatal(err)
@@ -183,7 +194,7 @@ func TestContent(t *testing.T) {
 }
 
 func TestMeRequiresAuthorization(t *testing.T) {
-	srv := newTestServer(t)
+	srv, _ := newTestServer(t)
 	resp, err := http.Get(srv.URL + "/me")
 	if err != nil {
 		t.Fatal(err)
@@ -195,9 +206,9 @@ func TestMeRequiresAuthorization(t *testing.T) {
 }
 
 func TestMeProxiesUserinfo(t *testing.T) {
-	srv := newTestServer(t)
+	srv, token := newTestServer(t)
 	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/me", nil)
-	req.Header.Set("Authorization", "Bearer jwt-1")
+	req.Header.Set("Authorization", "Bearer "+token)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
@@ -213,7 +224,7 @@ func TestMeProxiesUserinfo(t *testing.T) {
 }
 
 func TestCORS(t *testing.T) {
-	srv := newTestServer(t)
+	srv, _ := newTestServer(t)
 	req, err := http.NewRequest(http.MethodOptions, srv.URL+"/content", nil)
 	if err != nil {
 		t.Fatal(err)
@@ -243,12 +254,12 @@ func TestCORS(t *testing.T) {
 }
 
 func TestPayUnavailableWhenNotConfigured(t *testing.T) {
-	srv := newTestServer(t)
+	srv, token := newTestServer(t)
 	req, err := http.NewRequest(http.MethodGet, srv.URL+"/wallet", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	req.Header.Set("Authorization", "Bearer jwt-1")
+	req.Header.Set("Authorization", "Bearer "+token)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
@@ -264,7 +275,7 @@ func TestPayUnavailableWhenNotConfigured(t *testing.T) {
 }
 
 func TestHealthz(t *testing.T) {
-	srv := newTestServer(t)
+	srv, _ := newTestServer(t)
 	resp, err := http.Get(srv.URL + "/healthz")
 	if err != nil {
 		t.Fatal(err)

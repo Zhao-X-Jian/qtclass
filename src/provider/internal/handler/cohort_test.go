@@ -52,24 +52,25 @@ func (s *stubLearning) UpdateClass(_ context.Context, id string, patch learn.Cla
 
 func newCohortServer(t *testing.T) (http.Handler, *stubLearning) {
 	t.Helper()
-	roles := map[string]string{"admin-token": "admin", "user-token": ""}
-	auth := http.NewServeMux()
-	auth.HandleFunc("GET /userinfo", func(w http.ResponseWriter, r *http.Request) {
+	authMux := http.NewServeMux()
+	authMux.HandleFunc("GET /userinfo", func(w http.ResponseWriter, r *http.Request) {
 		token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-		role, ok := roles[token]
-		if !ok {
+		switch token {
+		case testAdminToken:
+			_, _ = w.Write([]byte(`{"sub":"sub-admin","username":"admin","role":"admin"}`))
+		case testUserToken:
+			_, _ = w.Write([]byte(`{"sub":"sub-user","username":"user"}`))
+		default:
 			w.WriteHeader(http.StatusUnauthorized)
-			return
 		}
-		_, _ = w.Write([]byte(`{"sub":"sub-` + token + `","username":"` + token + `","role":"` + role + `"}`))
 	})
-	up := httptest.NewServer(auth)
+	up := httptest.NewServer(authMux)
 	t.Cleanup(up.Close)
 
 	learning := &stubLearning{}
 	h := NewCohortHandler(identity.New(up.URL), content.NewDirSource(t.TempDir(), learning))
 	mux := http.NewServeMux()
-	mux.HandleFunc("PUT /admin/cohorts/{id}", h.Update)
+	mux.Handle("PUT /admin/cohorts/{id}", testMiddleware(http.HandlerFunc(h.Update)))
 	return mux, learning
 }
 
@@ -77,7 +78,7 @@ func doCohortPut(t *testing.T, h http.Handler, path, authorization, body string)
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPut, path, strings.NewReader(body))
 	if authorization != "" {
-		req.Header.Set("Authorization", authorization)
+		req.Header.Set("Authorization", testAuthorization(authorization))
 	}
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
@@ -105,7 +106,7 @@ func TestCohortUpdateDelegatesToLearning(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 	}
-	if learning.gotID != "demo-a" || learning.gotAuth != "Bearer admin-token" {
+	if learning.gotID != "demo-a" || learning.gotAuth != "Bearer "+testAdminToken {
 		t.Fatalf("学习云收到 id=%q auth=%q", learning.gotID, learning.gotAuth)
 	}
 	if learning.gotPatch.Status == nil || *learning.gotPatch.Status != "running" ||
@@ -156,5 +157,18 @@ func TestCohortUpdateErrors(t *testing.T) {
 				t.Fatalf("body = %s, want %q", body, tc.want)
 			}
 		})
+	}
+}
+
+// 令牌 claims 带 roles 时直接据此判管理员，不再回查 /userinfo（身份云不可达也能过）。
+func TestCohortUpdateAdminFromTokenRoles(t *testing.T) {
+	learning := &stubLearning{}
+	h := NewCohortHandler(identity.New("http://127.0.0.1:1"), content.NewDirSource(t.TempDir(), learning))
+	mux := http.NewServeMux()
+	mux.Handle("PUT /admin/cohorts/{id}", testMiddleware(http.HandlerFunc(h.Update)))
+	token := signTestToken(t, map[string]any{"sub": "sub-admin", "roles": []string{"admin"}})
+	rec := doCohortPut(t, mux, "/admin/cohorts/demo-a", "Bearer "+token, `{"quota":"x"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 	}
 }

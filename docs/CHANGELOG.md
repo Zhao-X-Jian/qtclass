@@ -6,6 +6,7 @@
 
 ### Changed
 
+- API 参考与 provider README 更新鉴权方式：本地 RS256 验签（公钥取身份云 `/jwks` 或静态公钥）、认证失败口径（`authorization_required` / `token_expired` / `auth_upstream_unavailable`）与管理端角色回查说明
 - API 参考与开发指南更正 `/content` 课时 `sortOrder` 口径：取课程云 `/lessons` 返回顺序（课程蓝图摊平），不再声称取 `stages` 编排
 
 ## [0.1.0-alpha.4] - 2026-12-21

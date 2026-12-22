@@ -22,25 +22,16 @@ type PayHandler struct {
 	Client *pay.Client
 }
 
-func NewPayHandler(auth *identity.Client, payClient *pay.Client) *PayHandler {
-	return &PayHandler{Auth: auth, Client: payClient}
+func NewPayHandler(authClient *identity.Client, payClient *pay.Client) *PayHandler {
+	return &PayHandler{Auth: authClient, Client: payClient}
 }
 
-func (h *PayHandler) authenticate(w http.ResponseWriter, r *http.Request) (identity.User, bool) {
-	user, err := h.Auth.UserInfo(r.Context(), r.Header.Get("Authorization"))
-	if err != nil {
-		writeAuthError(w, err)
-		return identity.User{}, false
-	}
-	return user, true
-}
-
-func (h *PayHandler) resolveAccount(w http.ResponseWriter, r *http.Request, user identity.User) (*pay.Account, bool) {
+func (h *PayHandler) resolveAccount(w http.ResponseWriter, r *http.Request, subject string) (*pay.Account, bool) {
 	if h.Client == nil {
 		httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
 		return nil, false
 	}
-	acc, _, err := h.Client.EnsureAccount(r.Context(), user.Sub)
+	acc, _, err := h.Client.EnsureAccount(r.Context(), subject)
 	if err != nil {
 		writePayError(w, err)
 		return nil, false
@@ -50,7 +41,7 @@ func (h *PayHandler) resolveAccount(w http.ResponseWriter, r *http.Request, user
 
 // Wallet GET /wallet：当前登录人的账户与余额（按 customer_id = sub 幂等查建）。
 func (h *PayHandler) Wallet(w http.ResponseWriter, r *http.Request) {
-	user, ok := h.authenticate(w, r)
+	p, ok := principal(w, r)
 	if !ok {
 		return
 	}
@@ -58,7 +49,7 @@ func (h *PayHandler) Wallet(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
 		return
 	}
-	_, raw, err := h.Client.EnsureAccount(r.Context(), user.Sub)
+	_, raw, err := h.Client.EnsureAccount(r.Context(), p.Subject)
 	if err != nil {
 		writePayError(w, err)
 		return
@@ -68,11 +59,11 @@ func (h *PayHandler) Wallet(w http.ResponseWriter, r *http.Request) {
 
 // WalletTransactions GET /wallet/transactions：当前登录人的交易流水。
 func (h *PayHandler) WalletTransactions(w http.ResponseWriter, r *http.Request) {
-	user, ok := h.authenticate(w, r)
+	p, ok := principal(w, r)
 	if !ok {
 		return
 	}
-	acc, ok := h.resolveAccount(w, r, user)
+	acc, ok := h.resolveAccount(w, r, p.Subject)
 	if !ok {
 		return
 	}
@@ -94,11 +85,11 @@ func (h *PayHandler) WalletVouchers(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *PayHandler) walletList(w http.ResponseWriter, r *http.Request, resource string) {
-	user, ok := h.authenticate(w, r)
+	p, ok := principal(w, r)
 	if !ok {
 		return
 	}
-	acc, ok := h.resolveAccount(w, r, user)
+	acc, ok := h.resolveAccount(w, r, p.Subject)
 	if !ok {
 		return
 	}
@@ -132,11 +123,11 @@ func (h *PayHandler) ConsumeQuote(w http.ResponseWriter, r *http.Request) {
 // Consume POST /learn/consume：课堂消费扣费。服务端按商品定价，忽略客户端金额；
 // 订单号缺省按 sub + 商品派生（同一学员同一商品幂等），也可用 order_id 或 Idempotency-Key 指定。
 func (h *PayHandler) Consume(w http.ResponseWriter, r *http.Request) {
-	user, ok := h.authenticate(w, r)
+	p, ok := principal(w, r)
 	if !ok {
 		return
 	}
-	acc, ok := h.resolveAccount(w, r, user)
+	acc, ok := h.resolveAccount(w, r, p.Subject)
 	if !ok {
 		return
 	}
@@ -156,7 +147,7 @@ func (h *PayHandler) Consume(w http.ResponseWriter, r *http.Request) {
 		orderID = firstHeader(r, "Idempotency-Key", "X-Idempotency-Key")
 	}
 	if orderID == "" {
-		orderID = derivedOrderID("lesson", user.Sub, productID)
+		orderID = derivedOrderID("lesson", p.Subject, productID)
 	}
 	product, _, err := h.Client.GetProduct(r.Context(), productID)
 	if err != nil {
@@ -170,7 +161,7 @@ func (h *PayHandler) Consume(w http.ResponseWriter, r *http.Request) {
 	forward := map[string]any{
 		"order_id":    orderID,
 		"account_id":  acc.ID,
-		"customer_id": user.Sub,
+		"customer_id": p.Subject,
 		"product_id":  productID,
 	}
 	if product.Scope != "" {
@@ -186,7 +177,7 @@ func (h *PayHandler) Consume(w http.ResponseWriter, r *http.Request) {
 
 // AdminWallet GET /admin/wallet?customer_id=：管理员查看指定学员账户与余额。
 func (h *PayHandler) AdminWallet(w http.ResponseWriter, r *http.Request) {
-	_, acc, ok := h.adminAccount(w, r)
+	acc, ok := h.adminAccount(w, r)
 	if !ok {
 		return
 	}
@@ -195,7 +186,7 @@ func (h *PayHandler) AdminWallet(w http.ResponseWriter, r *http.Request) {
 
 // AdminWalletTransactions GET /admin/wallet/transactions?customer_id=：管理员查看指定学员交易流水。
 func (h *PayHandler) AdminWalletTransactions(w http.ResponseWriter, r *http.Request) {
-	_, acc, ok := h.adminAccount(w, r)
+	acc, ok := h.adminAccount(w, r)
 	if !ok {
 		return
 	}
@@ -217,47 +208,42 @@ func (h *PayHandler) AdminWalletVouchers(w http.ResponseWriter, r *http.Request)
 }
 
 func (h *PayHandler) adminWalletList(w http.ResponseWriter, r *http.Request, resource string) {
-	_, acc, ok := h.adminAccount(w, r)
+	acc, ok := h.adminAccount(w, r)
 	if !ok {
 		return
 	}
 	h.relay(w, r, http.MethodGet, "/accounts/"+url.PathEscape(acc.ID)+"/"+resource, nil)
 }
 
-func (h *PayHandler) adminAccount(w http.ResponseWriter, r *http.Request) (identity.User, *pay.Account, bool) {
-	user, ok := h.authenticate(w, r)
-	if !ok {
-		return identity.User{}, nil, false
-	}
-	if !isAdmin(user) {
-		httpx.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "admin required"})
-		return identity.User{}, nil, false
+func (h *PayHandler) adminAccount(w http.ResponseWriter, r *http.Request) (*pay.Account, bool) {
+	if !requireAdmin(w, r, h.Auth) {
+		return nil, false
 	}
 	if h.Client == nil {
 		httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
-		return identity.User{}, nil, false
+		return nil, false
 	}
 	customerID := strings.TrimSpace(r.URL.Query().Get("customer_id"))
 	if customerID == "" {
 		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "customer_id required"})
-		return identity.User{}, nil, false
+		return nil, false
 	}
 	acc, _, err := h.Client.EnsureAccount(r.Context(), customerID)
 	if err != nil {
 		writePayError(w, err)
-		return identity.User{}, nil, false
+		return nil, false
 	}
-	return user, acc, true
+	return acc, true
 }
 
 // CreateOrder POST /orders：下单并结算。account_id/customer_id 由服务端注入，
 // 忽略客户端传入值；order_id 缺失时取 Idempotency-Key 请求头（保证重试幂等）。
 func (h *PayHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
-	user, ok := h.authenticate(w, r)
+	p, ok := principal(w, r)
 	if !ok {
 		return
 	}
-	acc, ok := h.resolveAccount(w, r, user)
+	acc, ok := h.resolveAccount(w, r, p.Subject)
 	if !ok {
 		return
 	}
@@ -276,7 +262,7 @@ func (h *PayHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 	}
 	body["order_id"] = orderID
 	body["account_id"] = acc.ID
-	body["customer_id"] = user.Sub
+	body["customer_id"] = p.Subject
 	raw, err := json.Marshal(body)
 	if err != nil {
 		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
@@ -287,11 +273,11 @@ func (h *PayHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 
 // GetOrder GET /orders/{id}：查询订单，校验订单归属当前登录人。
 func (h *PayHandler) GetOrder(w http.ResponseWriter, r *http.Request) {
-	user, ok := h.authenticate(w, r)
+	p, ok := principal(w, r)
 	if !ok {
 		return
 	}
-	acc, ok := h.resolveAccount(w, r, user)
+	acc, ok := h.resolveAccount(w, r, p.Subject)
 	if !ok {
 		return
 	}
@@ -313,7 +299,7 @@ func (h *PayHandler) GetOrder(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteJSON(w, http.StatusBadGateway, map[string]string{"error": "pay upstream unavailable"})
 		return
 	}
-	if order.AccountID != acc.ID && order.CustomerID != user.Sub {
+	if order.AccountID != acc.ID && order.CustomerID != p.Subject {
 		httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "order not found"})
 		return
 	}
@@ -322,7 +308,7 @@ func (h *PayHandler) GetOrder(w http.ResponseWriter, r *http.Request) {
 
 // Pay POST /pay：发起渠道支付（微信 JSAPI / 支付宝网页），透传 pay /pay。
 func (h *PayHandler) Pay(w http.ResponseWriter, r *http.Request) {
-	if _, ok := h.authenticate(w, r); !ok {
+	if _, ok := principal(w, r); !ok {
 		return
 	}
 	if h.Client == nil {
@@ -348,7 +334,7 @@ func (h *PayHandler) Pay(w http.ResponseWriter, r *http.Request) {
 
 // PayQuery GET /pay/query/{id}：支付状态查询，映射到 pay GET /query/{order_id}。
 func (h *PayHandler) PayQuery(w http.ResponseWriter, r *http.Request) {
-	if _, ok := h.authenticate(w, r); !ok {
+	if _, ok := principal(w, r); !ok {
 		return
 	}
 	id := strings.TrimSpace(r.PathValue("id"))
@@ -370,12 +356,7 @@ func (h *PayHandler) AdminIssueVoucher(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *PayHandler) adminIssue(w http.ResponseWriter, r *http.Request, resource string) {
-	user, ok := h.authenticate(w, r)
-	if !ok {
-		return
-	}
-	if !isAdmin(user) {
-		httpx.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "admin required"})
+	if !requireAdmin(w, r, h.Auth) {
 		return
 	}
 	if h.Client == nil {

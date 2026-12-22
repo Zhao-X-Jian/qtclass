@@ -7,6 +7,8 @@
 > 阶段划分与勾选进度见 [`ROADMAP.md`](../../ROADMAP.md)。
 >
 > 2026-12-19 实施核对（provider/v0.4.5-alpha.3 ↔ qtcloud-pay/v0.1.0-alpha.18 ↔ qtcloud-auth/v0.1.5-alpha.1）：身份校验仍沿用 `/userinfo` 回查（本地 RS256 `AuthMiddleware` 属破坏性变更，归 `0.5.0`）；支付对接已切换为 qtcloud-auth 服务账号：provider 配置 `QTCLOUD_PAY_API_BASE` 与 `QTCLOUD_AUTH_CLIENT_ID` / `QTCLOUD_AUTH_CLIENT_SECRET`，以 `client_credentials` 换取短期服务 JWT，调 pay 时用 `Authorization: Bearer`，pay 按 `scope=pay:provider` 映射 `provider` 角色；账户查建走幂等 `POST /customers/{customer_id}/account`；订单金额按 pay 当前契约为结构化 `money.Money`（整数分）；支付渠道异步回调（pay F3/T5）尚未接入。
+>
+> 2026-12-22 实施核对（provider/v0.5.0-beta.4）：本地 RS256 `AuthMiddleware` 落地——`internal/auth` 验签身份云访问令牌（公钥缺省取 `<API_BASE>/qtcloud-auth/jwks`，可用 `QTCLASS_AUTH_JWKS_URL` 覆盖或 `QTCLASS_AUTH_PUBLIC_KEY` 静态公钥），`sub` 注入 context；只读契约与 `/healthz` 公开，其余接口统一接入；`/me` 资料与管理员 `role` 仍回查 `/userinfo`（访问令牌当前只签 `sub` / `aud` / `exp`，无角色 claim）；长期令牌（`qtpat_`）不走本地验签。
 
 ## 目标与范围
 
@@ -141,7 +143,7 @@ class PayApi {
 ### 环境变量
 
 - qtclass provider 新增：`QTCLOUD_PAY_API_BASE`（支付云基址）、`QTCLOUD_AUTH_CLIENT_ID` / `QTCLOUD_AUTH_CLIENT_SECRET`（qtcloud-auth 服务账号，`client_credentials` 换取短期服务 JWT）；`QTCLASS_AUTH_JWKS_URL` 或 `QTCLASS_AUTH_PUBLIC_KEY`（auth 公钥，用于 0.5.0 RS256 验签）
-- qtclass provider 现有：`QTCLASS_API_BASE_URL`、`QTCLASS_CONTENT_BUCKET`、`LISTEN_ADDR`
+- qtclass provider 现有：`QTCLASS_API_BASE_URL`、`QTCLASS_AUTH_JWKS_URL`、`QTCLASS_AUTH_PUBLIC_KEY`、`QTCLASS_CONTENT_DIR`、`LISTEN_ADDR`
 - qtcloud-auth 现有：`JWT_PRIVATE_KEY`、`ADMIN_TOKEN`、`DB_*`、`SMS_DRIVER`；服务账号经 `POST /admin/clients` 登记（`grant_types: ["client_credentials"]`、`scopes: ["pay:provider"]`、`audiences: ["qtcloud-pay"]`）
 - qtcloud-pay 现有：`SECRET_KEY`、`AUTH_JWT_PUBLIC_JWK`、`AUTH_JWT_SERVICE_ISSUER` / `AUTH_JWT_SERVICE_AUDIENCE`、`DB_*`、渠道凭据（wechat/alipay），Bearer / `X-Admin-Token` 鉴权；服务 token 按 `scope=pay:provider` 映射 `provider` 角色
 

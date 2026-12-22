@@ -20,6 +20,8 @@ type Config struct {
 	PayBaseURL       string // 支付云基址（QTCLOUD_PAY_API_BASE）：留空则支付代理不可用
 	AuthClientID     string // qtcloud-auth 服务账号 client_id（QTCLOUD_AUTH_CLIENT_ID）
 	AuthClientSecret string // qtcloud-auth 服务账号 client_secret（QTCLOUD_AUTH_CLIENT_SECRET）
+	AuthJWKSURL      string // 身份云 JWKS 端点（QTCLASS_AUTH_JWKS_URL）；留空取 <AuthBase>/jwks
+	AuthPublicKey    string // 身份云公钥（QTCLASS_AUTH_PUBLIC_KEY，PEM 或 base64(PEM) 单行）；配了则不做 JWKS 拉取
 }
 
 // Load 从环境变量加载配置，缺失时使用默认值。
@@ -32,6 +34,8 @@ func Load() *Config {
 		PayBaseURL:       qtconfig.OS().String("QTCLOUD_PAY_API_BASE", ""),
 		AuthClientID:     qtconfig.OS().String("QTCLOUD_AUTH_CLIENT_ID", ""),
 		AuthClientSecret: qtconfig.OS().String("QTCLOUD_AUTH_CLIENT_SECRET", ""),
+		AuthJWKSURL:      qtconfig.OS().String("QTCLASS_AUTH_JWKS_URL", ""),
+		AuthPublicKey:    qtconfig.OS().String("QTCLASS_AUTH_PUBLIC_KEY", ""),
 	}
 }
 
@@ -45,6 +49,18 @@ func (c *Config) PayEnabled() bool {
 
 // AuthBase 身份云上游基址（qtcloud-auth）。
 func (c *Config) AuthBase() string { return identity.AuthBaseURL(c.APIBaseURL) }
+
+// AuthJWKS 身份云公钥端点：QTCLASS_AUTH_JWKS_URL 优先，缺省取 <AuthBase>/jwks。
+func (c *Config) AuthJWKS() string {
+	if url := strings.TrimSpace(c.AuthJWKSURL); url != "" {
+		return url
+	}
+	base := strings.TrimSpace(c.AuthBase())
+	if base == "" {
+		return ""
+	}
+	return strings.TrimRight(base, "/") + "/jwks"
+}
 
 // CourseBase 课程云基址（内容实体上游，<base>/qtcloud-course）。
 func (c *Config) CourseBase() string { return strings.TrimRight(c.APIBaseURL, "/") + "/qtcloud-course" }

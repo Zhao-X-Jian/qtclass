@@ -8,6 +8,7 @@ qtclass-provider 的目录约定、改动流程与发版口径。项目介绍与
 |------|--------|
 | `cmd/server/` | 进程入口与路由组装（`buildRouter`）；新增端点在这里挂一行 |
 | `internal/config/` | 环境变量集中读取与派生（`AuthBase`），别处不直接读 `os.Getenv` |
+| `internal/auth/` | 本地 RS256 验签中间件与认证主体上下文（`authtest/` 为测试密钥与令牌工具） |
 | `internal/content/` | 上游聚合与装配：`Source` 接口（`Courses` / `Cohorts` / `Content` / `UpdateCohort`），课程云与学习云两者装配；无自有存储 |
 | `internal/learn/` | 学习云客户端（班级与报名） |
 | `internal/handler/` | HTTP 处理器：内容下发、身份转发、班级/报名代理；不存数据、不读盘 |
@@ -30,7 +31,7 @@ qtclass-provider 的目录约定、改动流程与发版口径。项目介绍与
 ## 加或改端点
 
 1. 处理器写在 `internal/handler/`，只依赖注入进来的 `content.Source` / 身份客户端；错误信息用固定英文串，前端按串判义。
-2. 在 `cmd/server/buildRouter` 挂路由，方法写进 pattern（`GET /x`）。
+2. 在 `cmd/server/buildRouter` 挂路由，方法写进 pattern（`GET /x`）；需登录的端点用 `protect(...)` 包住（只读契约与 `/healthz` 保持公开）。
 3. 同步 `README.md` 的接口表，并在 `CHANGELOG.md` 记一笔；改了载荷结构或 `version` 要单独说明。
 4. 网关路由手工配并记录：新增端点后要补一行并重跑网关脚本，否则外网不可达。
 5. 补测试：新增端点至少覆盖未登录、无效入参与正常路径；错误码要与下面口径一致。
@@ -39,9 +40,9 @@ qtclass-provider 的目录约定、改动流程与发版口径。项目介绍与
 
 | 情形 | 状态 | `error` |
 |------|------|---------|
-| 未带或无效令牌 | 401 | `authorization required` / 身份云原串 |
-| 令牌已撤销 / 已过期 | 401 | `token_revoked` / `token_expired` |
-| 身份云故障 | 502 | `auth upstream unavailable` |
+| 未带或无效令牌 | 401 | `authorization_required`（签名不符 / 畸形 / 缺凭据） |
+| 令牌已过期 | 401 | `token_expired` |
+| 身份云故障（`/me` 资料与管理员角色回查） | 502 | `auth_upstream_unavailable` |
 | 班不在班级表 | 404 | `cohort not found` |
 | 班存在但不在招 | 409 | `cohort not open for enrollment`（带实际 `status`） |
 | 上游内容读不到 | 503 | `content unavailable` |

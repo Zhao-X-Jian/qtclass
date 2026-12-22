@@ -8,12 +8,12 @@ import (
 )
 
 // MeHandler GET /me：返回当前登录人的账号信息。
-// 身份判定不本地化，一律以身份云为准（回查 /userinfo，走 toolkit 的 pkg/identity）。
+// 令牌有效性由鉴权中间件本地验签；账号资料仍以身份云 /userinfo 为准。
 type MeHandler struct {
 	Auth *identity.Client
 }
 
-func NewMeHandler(auth *identity.Client) *MeHandler { return &MeHandler{Auth: auth} }
+func NewMeHandler(authClient *identity.Client) *MeHandler { return &MeHandler{Auth: authClient} }
 
 func (h *MeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	user, err := h.Auth.UserInfo(r.Context(), r.Header.Get("Authorization"))

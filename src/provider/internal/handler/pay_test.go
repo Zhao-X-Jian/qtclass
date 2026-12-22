@@ -25,9 +25,9 @@ func newPayMux(t *testing.T, enabled bool) (http.Handler, *capturePay) {
 	})
 	auth.HandleFunc("GET /userinfo", func(w http.ResponseWriter, r *http.Request) {
 		switch strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ") {
-		case "admin-token":
+		case testAdminToken:
 			_, _ = w.Write([]byte(`{"sub":"sub-admin","username":"admin","role":"admin"}`))
-		case "user-token":
+		case testUserToken:
 			_, _ = w.Write([]byte(`{"sub":"sub-user","username":"alice"}`))
 		default:
 			w.WriteHeader(http.StatusUnauthorized)
@@ -101,22 +101,22 @@ func newPayMux(t *testing.T, enabled bool) (http.Handler, *capturePay) {
 	}
 	h := NewPayHandler(identity.New(authUp.URL), client)
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /wallet", h.Wallet)
-	mux.HandleFunc("GET /wallet/transactions", h.WalletTransactions)
-	mux.HandleFunc("GET /wallet/coupons", h.WalletCoupons)
-	mux.HandleFunc("GET /wallet/vouchers", h.WalletVouchers)
-	mux.HandleFunc("POST /orders", h.CreateOrder)
-	mux.HandleFunc("GET /orders/{id}", h.GetOrder)
-	mux.HandleFunc("POST /pay", h.Pay)
-	mux.HandleFunc("GET /pay/query/{id}", h.PayQuery)
-	mux.HandleFunc("POST /admin/wallet/coupons", h.AdminIssueCoupon)
-	mux.HandleFunc("POST /admin/wallet/vouchers", h.AdminIssueVoucher)
+	mux.Handle("GET /wallet", testMiddleware(http.HandlerFunc(h.Wallet)))
+	mux.Handle("GET /wallet/transactions", testMiddleware(http.HandlerFunc(h.WalletTransactions)))
+	mux.Handle("GET /wallet/coupons", testMiddleware(http.HandlerFunc(h.WalletCoupons)))
+	mux.Handle("GET /wallet/vouchers", testMiddleware(http.HandlerFunc(h.WalletVouchers)))
+	mux.Handle("POST /orders", testMiddleware(http.HandlerFunc(h.CreateOrder)))
+	mux.Handle("GET /orders/{id}", testMiddleware(http.HandlerFunc(h.GetOrder)))
+	mux.Handle("POST /pay", testMiddleware(http.HandlerFunc(h.Pay)))
+	mux.Handle("GET /pay/query/{id}", testMiddleware(http.HandlerFunc(h.PayQuery)))
+	mux.Handle("POST /admin/wallet/coupons", testMiddleware(http.HandlerFunc(h.AdminIssueCoupon)))
+	mux.Handle("POST /admin/wallet/vouchers", testMiddleware(http.HandlerFunc(h.AdminIssueVoucher)))
 	mux.HandleFunc("GET /learn/quote", h.ConsumeQuote)
-	mux.HandleFunc("POST /learn/consume", h.Consume)
-	mux.HandleFunc("GET /admin/wallet", h.AdminWallet)
-	mux.HandleFunc("GET /admin/wallet/transactions", h.AdminWalletTransactions)
-	mux.HandleFunc("GET /admin/wallet/coupons", h.AdminWalletCoupons)
-	mux.HandleFunc("GET /admin/wallet/vouchers", h.AdminWalletVouchers)
+	mux.Handle("POST /learn/consume", testMiddleware(http.HandlerFunc(h.Consume)))
+	mux.Handle("GET /admin/wallet", testMiddleware(http.HandlerFunc(h.AdminWallet)))
+	mux.Handle("GET /admin/wallet/transactions", testMiddleware(http.HandlerFunc(h.AdminWalletTransactions)))
+	mux.Handle("GET /admin/wallet/coupons", testMiddleware(http.HandlerFunc(h.AdminWalletCoupons)))
+	mux.Handle("GET /admin/wallet/vouchers", testMiddleware(http.HandlerFunc(h.AdminWalletVouchers)))
 	return mux, cap
 }
 
@@ -130,7 +130,7 @@ func doPayReq(t *testing.T, h http.Handler, method, path, token, body string) *h
 	t.Helper()
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("Authorization", testAuthorization("Bearer "+token))
 	}
 	if body != "" {
 		req.Header.Set("Content-Type", "application/json")
@@ -189,7 +189,7 @@ func TestCreateOrderInjectsIdentityAndIdempotency(t *testing.T) {
 
 	// 无 order_id 时取 Idempotency-Key 请求头
 	req := httptest.NewRequest(http.MethodPost, "/orders", strings.NewReader(`{"scope":"course","amount":1}`))
-	req.Header.Set("Authorization", "Bearer user-token")
+	req.Header.Set("Authorization", testAuthorization("Bearer user-token"))
 	req.Header.Set("Idempotency-Key", "order-from-header")
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, req)

@@ -4,6 +4,10 @@
 
 ### Changed
 
+- 统一鉴权中间件（`internal/auth`）：非只读接口从逐次回查身份云 `/userinfo` 切换为本地 RS256 验签（公钥缺省取 `<API_BASE>/qtcloud-auth/jwks`，可用 `QTCLASS_AUTH_JWKS_URL` 覆盖或 `QTCLASS_AUTH_PUBLIC_KEY` 静态公钥），验签通过把 `sub` 与 claims 注入请求上下文；`/me`、`/enroll`、`/enrollments`、`/admin/enrollments`、`/admin/cohorts/{id}` 与支付代理路由统一接入，只读契约与 `/healthz` 保持公开；移除各 handler 逐次 `UserInfo` 鉴权
+- 管理端 `role=admin`：先看令牌 claims 的 `roles`，缺失时回查 `/userinfo` 取 `role`（身份云访问令牌当前只签 `sub` / `aud` / `exp`，无角色 claim）；`/me` 账号资料仍回查 `/userinfo`
+- 认证失败口径调整：缺凭据或无效 401 `authorization_required`，过期 401 `token_expired`（带 RFC 6750 `WWW-Authenticate`）；本地验签不再产生 502 `auth_upstream_unavailable`（仅 `/me` 资料与管理员角色回查时出现）；长期令牌（`qtpat_`）不走本地验签，一律 401
+- 新增配置：`QTCLASS_AUTH_JWKS_URL`（缺省 `<API_BASE>/qtcloud-auth/jwks`）与 `QTCLASS_AUTH_PUBLIC_KEY`（静态公钥，优先于 JWKS）
 - 依赖收口：`quanttide-core-toolkit/packages/go` `v0.1.0-alpha.4` → `v0.1.0-alpha.6`（本仓用到的 `httpx` / `config` / `server` / `upstream` 包内容无变化）、`quanttide-auth-toolkit/packages/go` `v0.1.1` → `v0.1.3`（新增 `ErrorMapper` / `HTTPErrorWith` / `WriteHTTPErrorWith`，无破坏点）；`go vet` / `go test` 全过
 - 文档补齐众包下线残留：`CONTRIBUTING.md`（`Source` 接口去掉 `Tasks`、目录表去掉已不存在的 `internal/middleware/`、夹具去掉 `crowd/`、数据归属去掉众包）、`ROADMAP.md`（版本计划压缩为一组 `0.5.0-beta.N`：`beta.4` 鉴权与订单收口、`beta.5` 条件项，收口后定 `0.5.0` 正式版；`0.4.5` 线并入 `0.5.0`，原实践领券条目挂起）、`docs/dev-guide/auth-pay.md`（角色表）
 

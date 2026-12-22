@@ -25,9 +25,9 @@ func newCloudEnrollMux(t *testing.T) http.Handler {
 	authMux.HandleFunc("GET /userinfo", func(w http.ResponseWriter, r *http.Request) {
 		token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 		switch token {
-		case "admin-token":
+		case testAdminToken:
 			_, _ = w.Write([]byte(`{"sub":"sub-admin","username":"admin","role":"admin"}`))
-		case "user-token":
+		case testUserToken:
 			_, _ = w.Write([]byte(`{"sub":"sub-user","username":"alice"}`))
 		default:
 			w.WriteHeader(http.StatusUnauthorized)
@@ -66,7 +66,7 @@ func newCloudEnrollMux(t *testing.T) http.Handler {
 	})
 	learnMux.HandleFunc("GET /enrollments", func(w http.ResponseWriter, r *http.Request) {
 		token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-		if token == "admin-token" {
+		if token == testAdminToken {
 			if r.URL.Query().Get("class_id") == "second-1" {
 				_, _ = w.Write([]byte(`{"enrollments":[],"counts":{"recruiting-1":2}}`))
 				return
@@ -84,9 +84,9 @@ func newCloudEnrollMux(t *testing.T) http.Handler {
 
 	h := NewCloudEnrollmentHandler(identity.New(authUp.URL), learn.New(learnUp.URL))
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /enroll", h.Enroll)
-	mux.HandleFunc("GET /enrollments", h.List)
-	mux.HandleFunc("GET /admin/enrollments", h.AdminList)
+	mux.Handle("POST /enroll", testMiddleware(http.HandlerFunc(h.Enroll)))
+	mux.Handle("GET /enrollments", testMiddleware(http.HandlerFunc(h.List)))
+	mux.Handle("GET /admin/enrollments", testMiddleware(http.HandlerFunc(h.AdminList)))
 	return mux
 }
 
@@ -125,7 +125,7 @@ func TestCloudEnrollAndList(t *testing.T) {
 	}
 
 	req := httptest.NewRequest(http.MethodGet, "/enrollments", nil)
-	req.Header.Set("Authorization", "Bearer user-token")
+	req.Header.Set("Authorization", testAuthorization("Bearer user-token"))
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 	assertHTTPStatus(t, rec, 200)
@@ -172,7 +172,7 @@ func doEnroll(t *testing.T, h http.Handler, cohortID, authorization string) *htt
 	body := `{"cohortId":"` + cohortID + `"}`
 	req := httptest.NewRequest(http.MethodPost, "/enroll", strings.NewReader(body))
 	if authorization != "" {
-		req.Header.Set("Authorization", authorization)
+		req.Header.Set("Authorization", testAuthorization(authorization))
 	}
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -183,7 +183,7 @@ func doAdminCall(t *testing.T, h http.Handler, path, authorization string) *http
 	t.Helper()
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 	if authorization != "" {
-		req.Header.Set("Authorization", authorization)
+		req.Header.Set("Authorization", testAuthorization(authorization))
 	}
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)

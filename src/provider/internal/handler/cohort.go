@@ -19,20 +19,14 @@ type CohortHandler struct {
 	Content content.Source
 }
 
-func NewCohortHandler(auth *identity.Client, src content.Source) *CohortHandler {
-	return &CohortHandler{Auth: auth, Content: src}
+func NewCohortHandler(authClient *identity.Client, src content.Source) *CohortHandler {
+	return &CohortHandler{Auth: authClient, Content: src}
 }
 
 // Update PUT /admin/cohorts/{id}：局部更新一个班级。
 // body 里出现的字段才改，其余字段由学习云原样保留。
 func (h *CohortHandler) Update(w http.ResponseWriter, r *http.Request) {
-	user, err := h.Auth.UserInfo(r.Context(), r.Header.Get("Authorization"))
-	if err != nil {
-		writeAuthError(w, err)
-		return
-	}
-	if !isAdmin(user) {
-		httpx.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "admin required"})
+	if !requireAdmin(w, r, h.Auth) {
 		return
 	}
 
