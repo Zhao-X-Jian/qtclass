@@ -91,7 +91,7 @@
 
 ### [0.5.0] — 破坏性更新（规划中）
 
-当前已发布 `provider/v0.5.0-alpha.3`（alpha.1 移除任务侧车与回退路径；alpha.3 接入 quanttide-core 核心框架：httpx / config / server）。
+当前已发布 `provider/v0.5.0-beta.3`（alpha.1 移除任务侧车与回退路径；alpha.3 接入 quanttide-core 核心框架：httpx / config / server；alpha.6 彻底移除侧车；beta.1 晋级 beta、契约冻结；beta.2 众包任务改按载荷 `status` 自过滤；beta.3 下线众包任务面）。上游两项已转正式版：课程云 `provider/v0.2.5`、学习云 `provider/v0.1.0`。
 
 - [x] 彻底移除侧车（2026-12-21）：删除 OSS 侧车读写与 `QTCLASS_CONTENT_BUCKET` / `QTCLASS_OSS_ENDPOINT` / `QTCLASS_STORE_*`、terraform 侧车桶与 RAM 策略、仓内内容同步快照；示例归课程云 `Course.examples`，班级展示投影归学习云 `Class`；qtclass 不再有自有存储
 - [x] 下线众包任务面（2026-12-22，v0.5.0-beta.3）：删除 `HTTPCrowd` / `DirCrowd` / `CrowdBase` 与 `GET /tasks` 路由；`/content` 不再带 `tasks` / `taskProgress`（`version` 仍为 3）；随 Lite 实践页（`lite/v0.6.2-beta.1`）同批下线。Studio 实践页原依赖 `/tasks`，现会报加载失败（待 Studio 侧处置）

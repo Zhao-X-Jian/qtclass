@@ -8,24 +8,24 @@ qtclass-provider 的目录约定、改动流程与发版口径。项目介绍与
 |------|--------|
 | `cmd/server/` | 进程入口与路由组装（`buildRouter`）；新增端点在这里挂一行 |
 | `internal/config/` | 环境变量集中读取与派生（`AuthBase`），别处不直接读 `os.Getenv` |
-| `internal/content/` | 上游聚合与装配：`Source` 接口（`Courses` / `Cohorts` / `Tasks` / `Content` / `UpdateCohort`），课程云、众包云与学习云三者装配；无自有存储 |
+| `internal/content/` | 上游聚合与装配：`Source` 接口（`Courses` / `Cohorts` / `Content` / `UpdateCohort`），课程云与学习云两者装配；无自有存储 |
 | `internal/learn/` | 学习云客户端（班级与报名） |
 | `internal/handler/` | HTTP 处理器：内容下发、身份转发、班级/报名代理；不存数据、不读盘 |
-| `internal/middleware/` | 跨域等横切处理 |
 | `docs/dev-guide/` | 设计取舍留档（云回归、账号与支付），一次决策一篇，带日期 |
-| `../../tests/fixtures/sample-content/` | 合成测试夹具，与契约同构；`cloud/` 课程云导出、`learn/` 学习云导出、`crowd/` 本地众包夹具；单测与 e2e 使用，不含线上内容 |
+| `../../tests/fixtures/sample-content/` | 合成测试夹具，与契约同构；`cloud/` 课程云导出、`learn/` 学习云导出；单测与 e2e 使用，不含线上内容 |
 
 ## 数据归属（禁止侧车）
 
 **qtclass 只做聚合，不自持内容，不许有侧车。** 不新建任何自有桶、侧车 JSON、内嵌数据或上游副本；数据全部来自所属云：
 
 - 课程 / 课时 / 示例（含展示与编排投影）→ 课程云 `qtcloud-course`；
-- 班级（含 `signup` / `note` / `sections` 展示投影）与报名 → 学习云 `qtcloud-learn`；
-- 任务定义 → 众包云 `qtcloud-crowd` 的 `published` 任务。
+- 班级（含 `signup` / `note` / `sections` 展示投影）与报名 → 学习云 `qtcloud-learn`。
 
 - **改内容**：改对应云（走它的写入面 / API），不发版。qtclass 不存副本，也就不需要「同步快照」。
 - **上游缺字段**：先改上游实体与契约，再到本仓加解码；不要在 qtclass 建临时侧车或回退副本——形成第二份事实源，一律拒绝。
 - **不把内容塞回二进制**：没有 `go:embed`，也不再恢复。二进制里带内容等于「改一个字要发一次版」。
+
+原众包任务面（`qtcloud-crowd` 任务定义、`GET /tasks`）已于 2026-12-22 下线，不再接入。
 
 ## 加或改端点
 
@@ -56,7 +56,7 @@ go vet ./...
 go test ./...
 ```
 
-**测试不用真实数据**：夹具一律用合成数据（`tests/fixtures/sample-content/` 或测试内联），按云分目录（`cloud/` 课程云导出、`learn/` 学习云导出、`crowd/` 本地众包夹具），字段形状照契约，不拿真实站点或真实链接当夹具。学习云在测试里用 mock/fake，不读真实上游。
+**测试不用真实数据**：夹具一律用合成数据（`tests/fixtures/sample-content/` 或测试内联），按云分目录（`cloud/` 课程云导出、`learn/` 学习云导出），字段形状照契约，不拿真实站点或真实链接当夹具。学习云在测试里用 mock/fake，不读真实上游。
 
 集成验证在仓根跑 `./tests/provider-lite-e2e.sh`——起 provider、校验 `/content` 与跨域预检、以其为内容源构建 lite、无头浏览器验渲染。改端点、改 lite 取数、改 `version` 必跑。
 
