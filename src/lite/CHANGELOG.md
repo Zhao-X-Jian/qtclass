@@ -2,10 +2,11 @@
 
 ## [Unreleased]
 
+## [0.6.2-beta.1] - 2026-12-22
+
 ### Added
 
-- 生产实习的 Issue 和 PR 任务支持在交付物下核对 GitHub 链接，提示仓库或链接类型不符。
-- 「我的」页新增「意见反馈」入口：登录后写一段原话，经 `POST /feedbacks` 提交到产品运营云，带平台层标记 `business=qtclass`、`product=qtclass`；地址默认生产网关（`https://api.quanttide.com/qtcloud-operation`），需要指别处时用 `VITE_QTCLOUD_OPERATION_API_BASE_URL` 覆盖
+- 「我的」页新增「意见反馈」入口：登录后写一段原话，经 `POST /feedbacks` 提交到产品运营云，带平台层标记 `business=qtclass`、`product=qtclass`；地址默认生产网关（`https://api.quanttide.com/qtcloud-operation`），需要指别处时用 `QTCLOUD_OPERATION_API_BASE_URL` 覆盖
 - 新增 `services/feedback.ts`：`submitFeedback` 统一 Bearer 与错误映射（400 正文为空、401 回登录、502/503/504 唤醒）
 
 ### Changed
@@ -14,9 +15,15 @@
 - 学习页数据流收进 SWR：进度按「登录态 + 报名 id」缓存（换班、退出、换号自然换 key），标记学完改为乐观更新 + 失败回滚（原来靠手写 `snapshot.key` 与 `alive` 标志）
 - 学习页待续课时先列 3 个，其余给「还有 N 个待上」并链到课程主页（AI编程一期 16 个课时，全铺会撑爆页面）；进度条带 `role="progressbar"` 与 `aria-valuenow/max`
 - 环境变量去掉 `VITE_` 前缀（仓库约定统一）：`QTCLASS_API_BASE_URL`、`QTCLOUD_LEARN_API_BASE_URL`、`QTCLOUD_OPERATION_API_BASE_URL` 与 `QTCLOUD_AUTH_BASE_URL` 一并在 `vite.config.ts` 的 `injectEnv` 里 `define` 进 `import.meta.env`；读取侧改成「空串也退回缺省」，不再依赖 `??`（缺省注入是空串，`??` 不会触发）
-
-- 「哪个任务交 Issue、哪个交 PR」的映射从页面组件收敛到任务模型 `submissionKindOf`，组件不再内置任务 slug 名单；校验结果与复制提示合并为一个状态区，读屏不再重复播报
 - 测试夹具与模型注释对齐上游归属：班级取学习云导出（`learn/classes.json`），示例归课程云（示例夹具移入 `src/lite/src/test/fixtures/`），不再有侧车表述
+
+### Removed
+
+- 下线「实践」页与任务面：删除底部「实践」页签、实践页、任务详情（`/tasks/:slug`）、评语页（`/feedback`）与任务模型（`models/task.ts`）、交付物链接核对组件 `SubmissionLinkCheck`；`/practice`、`/tasks/:slug`、`/feedback` 落入未匹配路由重定向回课程页；「我的」页去掉指向评语页的「反馈」入口
+- 学习页去掉「我该做的事」任务块；学完一期的空态不再链到实践页
+- `/content` 契约收敛为四类集合（课程 / 班级 / 示例 / 课时）：`tasks` / `taskProgress` 从内容模型与运行时校验中移除（provider 同批不再下发）；`tests/fixtures/sample-content/crowd/` 夹具引用一并移除
+- 清理实践页与任务详情专用样式（`taskStatus`、`practiceRewardHint`、`feedbackCard`、`detail*` 等）
+- 未发版的「交付物下核对 GitHub 链接」实现随任务详情页一并移除
 
 ## [0.6.2-alpha.6] - 2026-12-22
 

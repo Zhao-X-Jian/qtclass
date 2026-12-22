@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## [0.5.0-beta.3] - 2026-12-22
+
+### Removed
+
+- 下线众包任务面：删除 `GET /tasks` 路由（请求回 404）、`internal/content/crowd.go`（`HTTPCrowd` / `DirCrowd`）、`Config.CrowdBase()` 与 `Source.Tasks`，不再接入 qtcloud-crowd；`/content` 载荷移除 `tasks` 与 `taskProgress`（`version` 仍为 3，课程 / 班级 / 示例 / 课时四类不变）
+- 同步从本地夹具移除 `tests/fixtures/sample-content/crowd/`，删除众包单测 `crowd_test.go` 与 `Tasks()` 相关断言；e2e 场景 02 与 `tests/provider-lite-e2e.sh` 改为断言四类集合齐全、`tasks` / `taskProgress` 不再下发、`/tasks` 回 404
+- 文档与部署注释同步：provider README、API 参考、开发者指南、ROADMAP、terraform / 工作流注释改为上游两项（课程云 + 学习云），并标注众包面已下线
+
+### Changed
+
+- 随 Lite 实践页（`lite/v0.6.2-beta.1`）同批下线；Studio 实践页原调 `GET /tasks`，此后会进入加载失败态（Studio 侧待处置）
+
 ## [0.5.0-beta.2] - 2026-12-22
 
 ### Fixed
