@@ -10,9 +10,9 @@
 | Scope | 最新版本 | 状态 |
 |------|---------|------|
 | Studio (`src/studio`) | v0.3.2-alpha.2 | 已发布（预发布版） |
-| Lite (`src/lite`) | v0.6.2-beta.2 | 已发布（预发布版） |
+| Lite (`src/lite`) | v0.6.2-rc.1 | 已发布（发布候选，预发布版） |
 | Site (`src/site`) | v0.2.1 | 已发布（正式版） |
-| Provider (`src/provider`) | v0.5.0-beta.4 | 已发布（预发布版）；`0.5.0` 正式版待定（见 `src/provider/ROADMAP.md` 版本计划） |
+| Provider (`src/provider`) | v0.5.0-rc.1 | 已发布（发布候选，预发布版）；`0.5.0` 正式版待验收后定（见 `src/provider/ROADMAP.md` 版本计划） |
 | CLI | — | 无 |
 
 ### Studio
@@ -21,7 +21,7 @@ Flutter 课堂管理 + 互动播放器。数据经 provider（`QTCLASS_API_BASE_
 
 ### Lite
 
-学员面（React + Vite），匿名读课程与课节、登录后报名与学习；v0.6.2-beta.2 起报名入口收敛为学习云报名（下线外部 `signup` 展示），「实践」页与任务面已下线；部署 `lite.class.quanttide.com`。
+学员面（React + Vite），匿名读课程与课节、登录后报名与学习；v0.6.2-beta.2 起报名入口收敛为学习云报名（下线外部 `signup` 展示），「实践」页与任务面已下线；v0.6.2-rc.1 起课程页分级固定按 通识 → 学科 → 领域 → 职业 铺开；部署 `lite.class.quanttide.com`。
 
 ### Site
 
@@ -29,4 +29,4 @@ Flutter 课堂管理 + 互动播放器。数据经 provider（`QTCLASS_API_BASE_
 
 ### Provider
 
-数据面（Go，FC 部署）：聚合课程云 `qtcloud-course`（课程 / 课时 / 示例）与学习云 `qtcloud-learn`（班级含展示投影与报名），身份转发 `qtcloud-auth`；无自有存储（无侧车），众包任务面已下线；上线 `api.quanttide.com/qtclass`。上游两云已转正式版（课程云 `provider/v0.2.5`、学习云 `provider/v0.1.0`）；本服务 `v0.5.0-beta.4` 契约冻结，`v0.5.0` 正式版待定。
+数据面（Go，FC 部署）：聚合课程云 `qtcloud-course`（课程 / 课时 / 示例）与学习云 `qtcloud-learn`（班级含展示投影与报名），身份转发 `qtcloud-auth`；无自有存储（无侧车），众包任务面已下线；上线 `api.quanttide.com/qtclass`。上游两云已转正式版（课程云 `provider/v0.2.5`、学习云 `provider/v0.1.0`）；本服务 `v0.5.0-rc.1` 契约冻结，`v0.5.0` 正式版待定。

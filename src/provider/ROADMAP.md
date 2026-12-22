@@ -12,8 +12,9 @@
 |------|------|------|
 | `0.5.0-beta.3` | 已发布（2026-12-22） | 侧车彻底移除、众包任务面下线、依赖收口；上游两云对齐正式版（课程云 `provider/v0.2.5`、学习云 `provider/v0.1.0`） |
 | `0.5.0-beta.4` | 已发布（2026-12-22） | 统一 `AuthMiddleware`（本地 RS256 验签）、旧鉴权路径清理、`POST /orders` 服务端定价收敛、消费记录契约文档、`sortOrder` 修复与依赖收口 |
+| `0.5.0-rc.1` | 已发布（2026-12-22） | 自 `0.5.0-beta.4` 晋级发布候选，无代码变更；待线上验后定 `0.5.0` |
 | `0.5.0-beta.5` | 规划中 · 条件项 | 支付回调白名单（待 qtcloud-pay F3/T5）与业务拍板后立项的条件项：报名校验余额/订单、课堂扣费校验学习云状态、价格进 `/content`（`version` v4）、支付配置启动必填 |
-| `0.5.0` | 待定（beta 线收口后定版） | 契约冻结；此后非破坏性归 `0.5.x`、破坏性归 `0.6.0` |
+| `0.5.0` | 待定（rc 线验收后定版） | 契约冻结；此后非破坏性归 `0.5.x`、破坏性归 `0.6.0` |
 
 原 `0.4.5` 非破坏性线未单独定版，全部改动并入 `0.5.0` 线；剩余条目压缩为一组 beta（`0.5.0-beta.4` / `beta.5`），不再单开 `0.5.x` / `0.6.0` 版本线；原实践领券条目挂起（见下）。
 
@@ -101,7 +102,7 @@
 
 ### [0.5.0] — beta 线（收口中，待定正式版）
 
-当前已发布 `provider/v0.5.0-beta.4`（alpha.1 移除任务侧车与回退路径；alpha.3 接入 quanttide-core 核心框架：httpx / config / server；alpha.6 彻底移除侧车；beta.1 晋级 beta、契约冻结；beta.2 众包任务改按载荷 `status` 自过滤；beta.3 下线众包任务面；beta.4 统一鉴权中间件与 `POST /orders` 服务端定价收敛）。上游两项已转正式版：课程云 `provider/v0.2.5`、学习云 `provider/v0.1.0`。
+当前已发布 `provider/v0.5.0-rc.1`（alpha.1 移除任务侧车与回退路径；alpha.3 接入 quanttide-core 核心框架：httpx / config / server；alpha.6 彻底移除侧车；beta.1 晋级 beta、契约冻结；beta.2 众包任务改按载荷 `status` 自过滤；beta.3 下线众包任务面；beta.4 统一鉴权中间件与 `POST /orders` 服务端定价收敛；rc.1 晋级发布候选，无代码变更）。上游两项已转正式版：课程云 `provider/v0.2.5`、学习云 `provider/v0.1.0`。
 
 契约面（`0.5.0` 定版时冻结）：`GET /courses`、`GET /cohorts`、`GET /content`（`version: 3`，四类集合：课程 / 班级 / 示例 / 课时）、`GET /healthz`、`GET /me`、`POST /enroll`、`GET /enrollments`、`GET /admin/enrollments`、`PUT /admin/cohorts/{id}`、支付代理（`/wallet*`、`/orders`、`/pay*`、`/admin/wallet/*`）。
 
