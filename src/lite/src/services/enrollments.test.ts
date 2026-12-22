@@ -79,4 +79,73 @@ describe('报名服务（直连学习云）', () => {
 
     await expect(enrollCohort('jwt-1', 'demo-programming-1')).rejects.toThrow(/格式不对/)
   })
+
+  it('管理员名单（带 counts）按当前登录人 sub 收窄成自己的报名', async () => {
+    const mock = vi.fn(async (url: string) => {
+      if (String(url).endsWith('/learners')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => [
+            { id: 'lea-1', user_id: 'sub-other' },
+            { id: 'lea-2', user_id: 'sub-1' },
+          ],
+        }
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          counts: { 'demo-programming-1': 2 },
+          enrollments: [
+            { id: 'demo-programming-1:lea-1', class_id: 'demo-programming-1', learner_id: 'lea-1', username: 'other' },
+            { id: 'demo-programming-1:lea-2', class_id: 'demo-programming-1', learner_id: 'lea-2', username: 'alice' },
+          ],
+        }),
+      }
+    })
+    vi.stubGlobal('fetch', mock)
+
+    const rows = await listEnrollments('jwt-1', 'sub-1')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ id: 'demo-programming-1:lea-2', cohortId: 'demo-programming-1' })
+  })
+
+  it('管理员名单但没找到本人学习者：回空，不把全员名单当我的报名', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url).endsWith('/learners')) {
+          return { ok: true, status: 200, json: async () => [{ id: 'lea-1', user_id: 'sub-other' }] }
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            counts: { 'demo-programming-1': 1 },
+            enrollments: [
+              { id: 'demo-programming-1:lea-1', class_id: 'demo-programming-1', learner_id: 'lea-1', username: 'other' },
+            ],
+          }),
+        }
+      }),
+    )
+
+    await expect(listEnrollments('jwt-1', 'sub-1')).resolves.toEqual([])
+  })
+
+  it('管理员名单但登录人 sub 未到：先回空，不痏人名单当我的报名', async () => {
+    stubFetch({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        counts: { 'demo-programming-1': 1 },
+        enrollments: [
+          { id: 'demo-programming-1:lea-1', class_id: 'demo-programming-1', learner_id: 'lea-1', username: 'other' },
+        ],
+      }),
+    })
+
+    await expect(listEnrollments('jwt-1')).resolves.toEqual([])
+  })
 })

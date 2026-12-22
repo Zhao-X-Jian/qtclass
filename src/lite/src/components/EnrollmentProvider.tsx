@@ -7,30 +7,40 @@ import { EnrollmentContext, type EnrollmentContextValue } from './enrollmentCont
 import { EnrollmentError, enrollCohort, listEnrollments, type Enrollment } from '../services/enrollments'
 
 export function EnrollmentProvider({ children }: { children: ReactNode }) {
-  const { token } = useAuth()
+  const { token, info } = useAuth()
+  const sub = info?.sub
   // 名单与它属于哪个登录态一起存：换号 / 退出时旧名单自动作废，不用在 effect 里清状态
   const [roster, setRoster] = useState<{ token: string | null; rows: Enrollment[] }>({
     token: null,
     rows: [],
   })
 
-  // 名单随登录态刷新：登录、退出、换号都重新问一次学习云，不在本地记「已报名」
+  // 名单随登录态刷新：登录、退出、换号都重新问一次学习云，不在本地记「已报名」。
+  // 等身份信息到齐（sub）再拉：管理员名单要靠 sub 收窄成自己的报名，
+  // 也避开「先拉一次无 sub 的空名单把刚报的名冲掉」的竞态。
   useEffect(() => {
-    if (!token) return
+    if (!token || !sub) return
     let alive = true
-    void listEnrollments(token).then(
+    void listEnrollments(token, sub).then(
       (rows) => {
-        if (alive) setRoster({ token, rows })
+        if (!alive) return
+        setRoster((prev) => {
+          // 列表请求在途时点过报名：本地已并入的那条不能被旧列表冲掉
+          if (prev.token !== token) return { token, rows }
+          const extra = prev.rows.filter((item) => !rows.some((row) => row.cohortId === item.cohortId))
+          return { token, rows: [...rows, ...extra] }
+        })
       },
       () => {
         // 名单拉不到不挡页面：各页按未报名渲染，按下报名按钮时服务端还会再校验一次
-        if (alive) setRoster({ token, rows: [] })
+        if (!alive) return
+        setRoster((prev) => (prev.token === token ? prev : { token, rows: [] }))
       },
     )
     return () => {
       alive = false
     }
-  }, [token])
+  }, [token, sub])
 
   const enroll = useCallback(
     async (cohortId: string) => {

@@ -1,5 +1,7 @@
 // 报名服务：班级报名与「我报了哪些班」，直连学习云 qtcloud-learn（报名归学习云，不归 provider）。
 // 身份走后端：Bearer 由学习云转 qtcloud-auth 核对，本端不解析 token、不猜用户 id——报名人由服务端回填。
+// 学习云 `GET /enrollments` 对管理员返回的是全员名单（响应带 `counts`），
+// 学员页要的是「我的报名」：遇到管理员名单按当前登录人 `sub` 收窄（见 listEnrollments）。
 import { LEARN_API_BASE_URL } from './content'
 
 /** 报名记录：学习云实体（本仓只用到列表与报名两个服务端返回形状） */
@@ -20,6 +22,7 @@ type RawEnrollment = {
   cohortId?: string
   classId?: string
   class_id?: string
+  learner_id?: string
   createdAt?: string
 }
 
@@ -80,13 +83,32 @@ function messageOf(status: number): string {
   }
 }
 
+/** 管理员名单响应带 `counts`（各班报名数）；普通用户响应只有 `enrollments` */
+function isAdminRoster(body: { counts?: unknown }): boolean {
+  return body.counts !== undefined
+}
+
+/** 按身份云 sub 找当前登录人在学习云的学习者 id（管理员视图的 Learner 才带 user_id） */
+async function ownLearnerId(token: string, sub: string): Promise<string | null> {
+  const rows = (await request('/learners', token)) as unknown
+  if (!Array.isArray(rows)) return null
+  const own = (rows as Array<{ id?: unknown; user_id?: unknown }>).find((row) => row.user_id === sub)
+  return typeof own?.id === 'string' ? own.id : null
+}
+
 /** 我的报名列表（判断「已报名」与「我的班」用） */
-export async function listEnrollments(token: string): Promise<Enrollment[]> {
-  const body = (await request('/enrollments', token)) as { enrollments?: unknown }
+export async function listEnrollments(token: string, sub?: string): Promise<Enrollment[]> {
+  const body = (await request('/enrollments', token)) as { enrollments?: unknown; counts?: unknown }
   if (!Array.isArray(body.enrollments)) {
     throw new EnrollmentError('报名数据格式不对')
   }
-  return (body.enrollments as RawEnrollment[]).map(normalizeEnrollment)
+  let rows = body.enrollments as RawEnrollment[]
+  if (isAdminRoster(body)) {
+    // 管理员令牌拿到的是全员名单，不是「我的报名」：只留当前登录人自己的那条（找不到学习者即还没报过）
+    const learnerId = sub ? await ownLearnerId(token, sub) : null
+    rows = learnerId ? rows.filter((row) => row.learner_id === learnerId) : []
+  }
+  return rows.map(normalizeEnrollment)
 }
 
 /** 报名一个班（报名自己）：POST /classes/{id}/enrollments；重复报名不报错，服务端返回既有记录 */

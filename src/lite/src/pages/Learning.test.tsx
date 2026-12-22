@@ -19,6 +19,10 @@ const INTERN = enrollment('enr-intern', 'demo-intern-1', '2026-12-10T00:00:00Z')
 /** 按路径分派的 fetch 桩：身份、报名名单、学习云课时进度三类请求 */
 function stubApi(handlers: {
   enrollments?: unknown[]
+  /** 管理员名单响应带的各班报名数；给了就按管理员名单形状回 */
+  counts?: Record<string, number>
+  /** 学习云 /learners（管理员视图的 Learner 带 user_id） */
+  learners?: unknown[]
   /** 报名 id → 已完成课时清单 */
   lessons?: Record<string, string[]>
   progressStatus?: number
@@ -49,7 +53,17 @@ function stubApi(handlers: {
       }
     }
     if (path.endsWith('/enrollments')) {
-      return { ok: true, status: 200, json: async () => ({ enrollments: handlers.enrollments ?? [] }) }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          enrollments: handlers.enrollments ?? [],
+          ...(handlers.counts ? { counts: handlers.counts } : {}),
+        }),
+      }
+    }
+    if (path.endsWith('/learners')) {
+      return { ok: true, status: 200, json: async () => handlers.learners ?? [] }
     }
     throw new Error(`未预期的请求：${path}`)
   })
@@ -176,6 +190,47 @@ describe('学习页', () => {
     expect(await screen.findByText(/进度没更新成功/)).toBeInTheDocument()
     expect(await screen.findByText('示例编程第二课')).toBeInTheDocument()
     expect(screen.getByText(/已完成 1 个课时，还剩 2 个/)).toBeInTheDocument()
+  })
+
+  it('管理员账号拿到全员名单：学习页只陈列当前登录人自己的报名', async () => {
+    login()
+    // 管理员令牌下学习云回全员名单（带 counts）；别人的报名不是「我的班」
+    const roster = [
+      { id: 'demo-programming-1:learner-01-lijiehan', class_id: 'demo-programming-1', learner_id: 'learner-01-lijiehan', username: '李婕菡' },
+      { id: 'demo-programming-1:learner-02-liuyueyun', class_id: 'demo-programming-1', learner_id: 'learner-02-liuyueyun', username: '刘玥鋆' },
+      { id: 'demo-office-1:learner-01-lijiehan', class_id: 'demo-office-1', learner_id: 'learner-01-lijiehan', username: '李婕菡' },
+      { id: 'demo-programming-1:lea-own', class_id: 'demo-programming-1', learner_id: 'lea-own', username: 'zhangsan' },
+    ]
+    stubApi({
+      counts: { 'demo-programming-1': 3, 'demo-office-1': 1 },
+      enrollments: roster,
+      learners: [
+        { id: 'learner-01-lijiehan', user_id: 'sub-other' },
+        { id: 'lea-own', user_id: 'sub-1' },
+      ],
+      lessons: {},
+    })
+    render(<App />)
+
+    expect(await screen.findByText('示例编程')).toBeInTheDocument()
+    expect(screen.getAllByText('首期')).toHaveLength(1)
+    expect(screen.queryByText('示例办公')).toBeNull()
+  })
+
+  it('管理员账号还没建档：学习页按还没报名显示，不铺别人名单', async () => {
+    login()
+    stubApi({
+      counts: { 'demo-programming-1': 1 },
+      enrollments: [
+        { id: 'demo-programming-1:learner-01-lijiehan', class_id: 'demo-programming-1', learner_id: 'learner-01-lijiehan', username: '李婕菡' },
+      ],
+      learners: [{ id: 'learner-01-lijiehan', user_id: 'sub-other' }],
+      lessons: {},
+    })
+    render(<App />)
+
+    expect(await screen.findByText(/还没报名/)).toBeInTheDocument()
+    expect(screen.queryByText('示例编程')).toBeNull()
   })
 
   it('进度读不到时给提示，不假装全学完了', async () => {
