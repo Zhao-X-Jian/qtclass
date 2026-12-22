@@ -5,67 +5,280 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="量潮课堂学员任务端" />
+    <meta name="qtclass-build" content="__QTCLASS_BUILD__" />
     <title>量潮课堂 Lite</title>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <!--
-      启动兜底（classic script，不依赖 ES module）：模块脚本没跑起来时不要停在白屏。
-      手机端最常见的是老 WebView / 微信老内核解析不了产物语法，或资源加载失败。
+      启动兜底：模块脚本没跑起来时不要停在白屏，并且把能定位问题的信息一并吐出来。
+      这段必须用 ES5 写——它要跑在「解析不了产物语法」的那批内核上，用新语法写就等于没写。
     -->
     <script>
       (function () {
         var root = document.getElementById('root')
-
-        function notice(text) {
-          if (!root || root.childElementCount > 0) return
-          var box = document.createElement('div')
-          box.style.cssText =
-            'padding:32px 24px;font:14px/1.7 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#1f2430;'
-          var p = document.createElement('p')
-          p.style.cssText = 'margin:0 0 14px;'
-          p.textContent = text
-          var btn = document.createElement('button')
-          btn.type = 'button'
-          btn.textContent = '重新加载'
-          btn.style.cssText =
-            'padding:8px 18px;border:1px solid #d9d9d9;border-radius:8px;background:#fff;font-size:14px;color:#333;'
-          btn.onclick = function () {
-            location.reload()
-          }
-          box.appendChild(p)
-          box.appendChild(btn)
-          root.appendChild(box)
-        }
-
-        // 不支持 ES module 的内核（Android 4.x 系统浏览器等）：模块脚本会被直接忽略
-        if (!('noModule' in HTMLScriptElement.prototype)) {
-          notice('当前浏览器版本过低，页面无法打开。请升级系统浏览器，或在微信中打开并更新微信。')
+        if (!root) {
           return
         }
 
+        var errors = []
+        var shown = false
+        var BTN_STYLE =
+          'padding:8px 16px;border:1px solid #d9d9d9;border-radius:8px;background:#fff;font-size:14px;color:#333;'
+
+        function record(line) {
+          errors.push(line)
+        }
+
+        function firstError() {
+          return errors.length ? errors[0] : ''
+        }
+
+        function metaContent(name) {
+          var tags = document.querySelectorAll('meta[name="' + name + '"]')
+          if (!tags.length) {
+            return '未知'
+          }
+          var value = tags[0].getAttribute('content')
+          return value ? value : '未知'
+        }
+
+        function entrySrc() {
+          var tags = document.querySelectorAll('script')
+          for (var i = 0; i < tags.length; i++) {
+            if (tags[i].getAttribute('type') === 'module') {
+              var src = tags[i].getAttribute('src')
+              if (src) {
+                return src
+              }
+            }
+          }
+          return '（页面里没有模块入口，或已被内核忽略）'
+        }
+
+        // 语法探测：只构造不调用，语法不支持时 new Function 直接抛 SyntaxError
+        function syntaxCheck(lines, name, body) {
+          try {
+            new Function(body)
+            lines.push(name + ': 支持')
+          } catch (e) {
+            lines.push(name + ': 不支持 (' + ((e && e.name) || 'Error') + ')')
+          }
+        }
+
+        function capabilityLines() {
+          var lines = []
+          lines.push(
+            'ES module (script.noModule): ' +
+              ('noModule' in HTMLScriptElement.prototype ? '支持' : '不支持'),
+          )
+          lines.push('Promise: ' + (typeof Promise === 'function' ? '有' : '无'))
+          lines.push('fetch: ' + (typeof fetch === 'function' ? '有' : '无'))
+          lines.push('TextDecoder: ' + (typeof TextDecoder === 'function' ? '有' : '无'))
+          lines.push(
+            'Object.fromEntries: ' +
+              (typeof Object.fromEntries === 'function' ? '有' : '无'),
+          )
+          lines.push('Array.prototype.at: ' + (typeof Array.prototype.at === 'function' ? '有' : '无'))
+          lines.push(
+            'navigator.clipboard: ' +
+              (navigator.clipboard && navigator.clipboard.writeText ? '有' : '无'),
+          )
+          lines.push('location.protocol: ' + location.protocol)
+          syntaxCheck(lines, '可选链 ?.', 'var o = { a: { b: 1 } }; return o?.a?.b')
+          syntaxCheck(lines, '空值合并 ??', 'var v = null; return v ?? 1')
+          syntaxCheck(lines, '逻辑赋值 ||=', 'var v = null; v ||= 2; return v')
+          syntaxCheck(lines, 'catch 省略绑定', 'try { throw 1 } catch { return 2 }')
+          syntaxCheck(lines, '对象展开 {...}', 'var o = { a: 1 }; return { ...o }')
+          syntaxCheck(lines, 'async/await', 'return (async function () { return 1 })()')
+          return lines
+        }
+
+        function diagnostics() {
+          var lines = []
+          lines.push('时间: ' + new Date().toISOString())
+          lines.push('构建: ' + metaContent('qtclass-build'))
+          lines.push('入口: ' + entrySrc())
+          lines.push('页面: ' + location.href)
+          lines.push('内核: ' + (navigator.userAgent || '未知'))
+          lines.push(
+            '屏幕: ' +
+              (screen.width || '?') +
+              '×' +
+              (screen.height || '?') +
+              ' @' +
+              (window.devicePixelRatio || 1),
+          )
+          if (errors.length) {
+            lines.push('捕获到的异常:')
+            for (var i = 0; i < errors.length; i++) {
+              lines.push('  - ' + errors[i])
+            }
+          } else {
+            lines.push('捕获到的异常: 无（没抛错误，也没渲染出内容）')
+          }
+          lines.push('--- 运行环境探测 ---')
+          var caps = capabilityLines()
+          for (var j = 0; j < caps.length; j++) {
+            lines.push(caps[j])
+          }
+          return lines.join('\n')
+        }
+
+        function legacyCopy(text, done) {
+          var ok = false
+          try {
+            var area = document.createElement('textarea')
+            area.value = text
+            area.setAttribute('readonly', 'readonly')
+            area.style.cssText = 'position:fixed;top:-1000px;left:-1000px;opacity:0;'
+            document.body.appendChild(area)
+            area.select()
+            if (area.setSelectionRange) {
+              area.setSelectionRange(0, text.length)
+            }
+            ok = document.execCommand('copy')
+            document.body.removeChild(area)
+          } catch (e) {
+            ok = false
+          }
+          done(ok)
+        }
+
+        function copyText(text, done) {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(
+              function () {
+                done(true)
+              },
+              function () {
+                legacyCopy(text, done)
+              },
+            )
+            return
+          }
+          legacyCopy(text, done)
+        }
+
+        function show(headline, hint) {
+          if (shown || !root || root.childElementCount > 0) {
+            return
+          }
+          shown = true
+
+          var wrap = document.createElement('div')
+          wrap.style.cssText =
+            'padding:24px 18px 40px;font:14px/1.7 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#1f2430;'
+
+          var title = document.createElement('p')
+          title.style.cssText = 'margin:0 0 6px;font-weight:600;font-size:15px;'
+          title.textContent = headline
+          wrap.appendChild(title)
+
+          var note = document.createElement('p')
+          note.style.cssText = 'margin:0 0 14px;color:#5b6472;'
+          note.textContent = hint + (firstError() ? '（' + firstError() + '）' : '')
+          wrap.appendChild(note)
+
+          var det = document.createElement('details')
+          det.setAttribute('open', 'open')
+          det.style.cssText = 'margin:0 0 14px;'
+          var summary = document.createElement('summary')
+          summary.style.cssText = 'cursor:pointer;color:#10356b;'
+          summary.textContent = '技术信息（复制给维护者排查）'
+          det.appendChild(summary)
+          var pre = document.createElement('pre')
+          pre.style.cssText =
+            'margin:8px 0 0;padding:10px;border:1px solid #e4e7ee;border-radius:8px;background:#fff;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-all;'
+          pre.textContent = diagnostics()
+          det.appendChild(pre)
+          wrap.appendChild(det)
+
+          var row = document.createElement('div')
+          row.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;'
+
+          var copyBtn = document.createElement('button')
+          copyBtn.type = 'button'
+          copyBtn.textContent = '复制诊断信息'
+          copyBtn.style.cssText = BTN_STYLE
+          copyBtn.onclick = function () {
+            copyText(pre.textContent, function (ok) {
+              copyBtn.textContent = ok ? '已复制' : '请长按下面文字复制'
+            })
+          }
+          row.appendChild(copyBtn)
+
+          var reloadBtn = document.createElement('button')
+          reloadBtn.type = 'button'
+          reloadBtn.textContent = '重新加载'
+          reloadBtn.style.cssText = BTN_STYLE
+          reloadBtn.onclick = function () {
+            location.reload()
+          }
+          row.appendChild(reloadBtn)
+
+          wrap.appendChild(row)
+          root.appendChild(wrap)
+        }
+
+        // 1) 不支持 ES module 的内核：模块入口会被直接忽略，不会有任何异常可捕
+        if (!('noModule' in HTMLScriptElement.prototype)) {
+          show(
+            '当前浏览器内核不支持 ES module，页面无法运行',
+            '这台设备的浏览器太老：iOS 需 11 及以上，Android 需把系统 WebView（或微信）升级到较新版本。下方技术信息可复制给维护者确认内核版本。',
+          )
+          return
+        }
+
+        // 2) 资源加载失败 / 脚本解析与运行异常
         window.addEventListener(
           'error',
           function (event) {
             var target = event && event.target
-            if (target && target !== window && (target.tagName === 'SCRIPT' || target.tagName === 'LINK')) {
-              notice('页面资源加载失败，请检查网络后重试。')
-              return
+            if (target && target !== window && target.tagName) {
+              if (target.tagName === 'SCRIPT' || target.tagName === 'LINK') {
+                record(
+                  '资源加载失败: ' +
+                    target.tagName.toLowerCase() +
+                    ' ' +
+                    (target.getAttribute('src') || target.getAttribute('href') || '（无地址）'),
+                )
+                show('页面资源加载失败，请检查网络后重试', '静态资源没取到，刷新一般能好。')
+                return
+              }
             }
-            notice('页面启动出错，请升级浏览器或稍后重试。')
+            record(
+              '脚本异常: ' +
+                (event && event.message ? event.message : '未知错误') +
+                ' @ ' +
+                (event && event.filename ? event.filename : '?') +
+                ':' +
+                (event && event.lineno ? event.lineno : 0) +
+                ':' +
+                (event && event.colno ? event.colno : 0),
+            )
+            show('页面启动出错', '脚本执行时抛了异常，异常内容与内核信息在下方。')
           },
           true,
         )
 
-        window.addEventListener('unhandledrejection', function () {
-          notice('页面启动出错，请升级浏览器或稍后重试。')
+        window.addEventListener('unhandledrejection', function (event) {
+          var reason = event && event.reason
+          record(
+            'Promise 未处理异常: ' +
+              (reason && reason.message ? reason.message : String(reason)),
+          )
+          show('页面启动出错', '脚本执行时抛了异常，异常内容与内核信息在下方。')
         })
 
-        // 兜底超时：没有异常也没有渲染出任何内容，多半是内核吞了整包
+        // 3) 没异常也没内容：多半是内核吞了整包，或被旧缓存卡住
         setTimeout(function () {
-          notice('页面加载失败，请升级浏览器或稍后重试。')
-        }, 8000)
+          show(
+            '页面加载失败',
+            '既没有报错，也没有渲染出任何内容。刷新无效时，把下方技术信息发给维护者。',
+          )
+        }, 10000)
       })()
     </script>
   </body>

@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -18,9 +19,29 @@ function injectEnv() {
   }
 }
 
+// 构建戳：写进 index.html 的 meta，启动兜底把它连同内核信息一起吐出来，
+// 排障时一眼看出手机跑的是哪一版（也避免「是不是旧缓存」各说各话）。
+function buildStamp() {
+  let stamp = 'unknown'
+  try {
+    const pkg = JSON.parse(
+      fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+    ) as { name: string; version: string }
+    stamp = `${pkg.name}@${pkg.version} · ${new Date().toISOString()}`
+  } catch {
+    stamp = 'unknown'
+  }
+  return {
+    name: 'build-stamp',
+    transformIndexHtml(html: string) {
+      return html.replace('__QTCLASS_BUILD__', stamp)
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), injectEnv()],
+  plugins: [react(), injectEnv(), buildStamp()],
   build: {
     // 学员用手机打开：微信内置浏览器（X5 内核常见 Chromium 57–84）与老系统 WebView 解析不了
     // 默认 target（baseline-widely-available）留下的 `?.` / `??` / `||=` 等 ES2020+ 语法，
