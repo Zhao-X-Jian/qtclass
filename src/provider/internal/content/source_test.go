@@ -294,6 +294,41 @@ func TestAggregate_PublishedLessonIncluded(t *testing.T) {
 	}
 }
 
+// 课时顺序只认课程云 /lessons 的返回顺序（课程蓝图摊平）：
+// qtclass 不按 Course.stages 重排，stages 里的旧 ID 或不同先后都不影响课堂顺序。
+func TestAggregate_LessonSortOrderFollowsCourseCloud(t *testing.T) {
+	dir := t.TempDir()
+	writeFixture(t, dir)
+	courses := `[{"id":"c1","title":"课程一","name":"c1","level":"通识","description":"简介","online":true,` +
+		`"stages":[{"id":"s1","name":"阶段","lessonIds":["ghost-lesson","l1"]}]}]`
+	if err := os.WriteFile(filepath.Join(dir, "cloud", "courses.json"), []byte(courses), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// 课程云 /lessons 已按蓝图摊平：l2 在 l1 前
+	lessons := `[{"title":"课时二","id":"l2","courseId":"c1","content":"","status":"published","liteId":"l2"},` +
+		`{"title":"课时一","id":"l1","courseId":"c1","content":"","status":"published","liteId":"l1"}]`
+	if err := os.WriteFile(filepath.Join(dir, "cloud", "lessons.json"), []byte(lessons), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	body, err := NewDirSource(dir, &fakeLearning{}).Content()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var payload litePayload
+	if err := json.Unmarshal(body, &payload); err != nil {
+		t.Fatal(err)
+	}
+	if len(payload.Lessons) != 2 {
+		t.Fatalf("lessons = %d, want 2", len(payload.Lessons))
+	}
+	if payload.Lessons[0].Name != "l2" || payload.Lessons[1].Name != "l1" {
+		t.Fatalf("课时顺序应按课程云返回顺序 = [l2 l1], got %v", []string{payload.Lessons[0].Name, payload.Lessons[1].Name})
+	}
+	if payload.Lessons[0].SortOrder != 0 || payload.Lessons[1].SortOrder != 1 {
+		t.Fatalf("sortOrder = [%d %d], want [0 1]", payload.Lessons[0].SortOrder, payload.Lessons[1].SortOrder)
+	}
+}
+
 // 示例随课程云实体下发：只有已上架课程的示例进 /content。
 func TestAggregate_ExamplesFromCloud(t *testing.T) {
 	dir := t.TempDir()

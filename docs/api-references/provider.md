@@ -166,7 +166,7 @@ Lite 页面的内容载荷——课程、班级、示例、课时四类一次拿
 - `lessons[].content / scenes / criteria` 为课程云课时内容（`LessonContent / Scene / Criterion`），场景与验收随课程云下发；
 - `lessons[].steps` 为课堂侧展示步骤（来自课程云 `Lesson.steps`，含 `blocks`），用于课堂 Lite 的分步正文与复制块；空时回退为课件提示；
 - `lessons[].status` 取自课程云 `Lesson.status`（能出现在载荷里的都是 `published`）；
-- `lessons[].sortOrder` 是课堂课时顺序，取课程云课程实体的阶段编排（`Course.stages[].lessonIds` 的先后）；未进任何阶段的课时沿用课程云返回顺序排在后面。课堂 Lite 按它排序，不再按课时短名猜先后；缺 `sortOrder` 的旧载荷退回短名排序。
+- `lessons[].sortOrder` 是课堂课时顺序，直接沿用课程云 `/lessons` 的返回顺序（课程云按课程蓝图摊平：章序 → 章内序）；qtclass 不再按 `Course.stages` 重排（`stages` 只用于 Studio 阶段编排，不承担课时顺序）。课堂 Lite 按它排序，不再按课时短名猜先后；缺 `sortOrder` 的旧载荷退回短名排序。
 
 ### 班级
 

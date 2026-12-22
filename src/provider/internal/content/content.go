@@ -9,7 +9,6 @@ import (
 	"context"
 	"encoding/json"
 	"path/filepath"
-	"sort"
 
 	"github.com/quanttide/qtclass-provider/internal/learn"
 	course "github.com/quanttide/quanttide-course-toolkit/packages/go/pkg"
@@ -93,8 +92,8 @@ type liteLessonPayload struct {
 	Scenes         []course.Scene     `json:"scenes"`
 	Criteria       []course.Criterion `json:"criteria"`
 	Steps          json.RawMessage    `json:"steps,omitempty"`
-	// SortOrder 是课堂课时顺序：取课程云课程阶段（stages）里课时出现的先后；
-	// 不在任何阶段的课时沿用课程云返回顺序，排在后面。
+	// SortOrder 是课堂课时顺序：直接沿用课程云 /lessons 的返回顺序（课程云按课程蓝图摊平：章序 → 章内序）；
+	// qtclass 不按 stages 重排，stages 只是 Studio 阶段编排、不承担课时顺序。
 	SortOrder int `json:"sortOrder"`
 }
 
@@ -303,30 +302,13 @@ func (a *aggregate) Content() ([]byte, error) {
 		})
 	}
 
-	// 课时顺序以课程云课程实体里的阶段编排为准：stages 里 lessonIds 的先后就是课堂的课时顺序。
-	// 未进任何阶段的课时沿用课程云返回顺序（课程云按 id 数值升序），排在已知顺序之后。
-	orderOf := map[string]int{}
-	seq := 0
-	for _, c := range courses {
-		if !c.Online {
-			continue
-		}
-		for _, st := range c.Stages {
-			for _, lessonID := range st.LessonIDs {
-				if _, ok := orderOf[lessonID]; !ok {
-					orderOf[lessonID] = seq
-					seq++
-				}
-			}
-		}
+	// 课时顺序只认课程云 /lessons 的返回顺序：课程云已按课程蓝图摊平（章序 → 章内序），
+	// qtclass 不再拿 Course.stages 重算——stages 是 Studio 阶段编排，不承担课时顺序。
+	// sortOrder 取返回顺序的下标，供 Lite 稳定按序渲染。
+	orderOf := make(map[string]int, len(lessons))
+	for i, l := range lessons {
+		orderOf[l.ID] = i
 	}
-	for _, l := range lessons {
-		if _, ok := orderOf[l.ID]; !ok {
-			orderOf[l.ID] = seq
-			seq++
-		}
-	}
-	sort.SliceStable(lessons, func(i, j int) bool { return orderOf[lessons[i].ID] < orderOf[lessons[j].ID] })
 
 	liteLessons := []liteLessonPayload{}
 	for _, l := range lessons {

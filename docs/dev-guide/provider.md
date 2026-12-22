@@ -111,7 +111,8 @@ qtclass provider 聚合课程云与学习云，服务 Studio / Lite / Site，保
 | Course / Lesson / Scene / Criterion | 课程云 | OSS `qtcloud-course-provider` | 课程云写入面，`role=admin` |
 | 课程展示与编排元数据（icon / badge / difficulty / audience / modules / stages） | 课程云 | `Course` 实体（`courses.json`） | 课程云写入面，`role=admin` |
 | 课程示例（title / action / url / note） | 课程云 | `Course.examples`（`courses.json`） | 课程云写入面，`role=admin` |
-| 课时展示投影（liteId / kicker / phase / lede / steps / tip / foot / type / duration）与课时顺序（课程阶段 `stages` → `sortOrder`） | 课程云 | `Lesson` 实体（`lessons.json`） | 课程云写入面，`role=admin` |
+| 课时展示投影（liteId / kicker / phase / lede / steps / tip / foot / type / duration） | 课程云 | `Lesson` 实体（`lessons.json`） | 课程云写入面，`role=admin` |
+| 课时顺序（课程蓝图摊平 → `/lessons` 返回顺序 → `sortOrder`） | 课程云 | 课程蓝图 `Blueprint` | 课程云写入面（`PUT /courses/{id}/blueprint`），`role=admin` |
 | 上架开关（`Course.online` / `Lesson.status`） | 课程云 | `courses.json` / `lessons.json` | 课程云写入面 |
 | 班级核心字段与展示投影（signup / note / sections）、报名 | 学习云 | 学习云 Class / Enrollment | 学习云写入面（qtclass 透传管理员接口） |
 | 众包任务（已下线） | qtcloud-crowd | 众包云数据（`published` 任务） | 众包 provider API；教师/运营写众包任务（qtclass 已不接入） |
@@ -124,7 +125,7 @@ qtclass provider 聚合课程云与学习云，服务 Studio / Lite / Site，保
 
 - **课程内容** → 课程云写入面（`POST/PUT/DELETE`，`role=admin`）：外键校验、Criterion 标题唯一（409）、ETag 条件写（412）。
 - **上架状态（`Course.online` / `Lesson.status`）** → 课程云写入面（`PUT /courses/{id}` / `PUT /lessons/{id}`，`role=admin`）。
-- **课程/课时展示投影与示例（icon / badge / difficulty / modules / stages、liteId / kicker / phase / lede / steps / tip / foot / type / duration、examples；课时顺序取 `stages.lessonIds` 先后，provider 下发为 `sortOrder`）** → 走课程云写入面（`PUT /courses/{id}` / `PUT /lessons/{id}`，`role=admin`）。
+- **课程/课时展示投影与示例（icon / badge / difficulty / modules / stages、liteId / kicker / phase / lede / steps / tip / foot / type / duration、examples）** → 走课程云写入面（`PUT /courses/{id}` / `PUT /lessons/{id}`，`role=admin`）。课时顺序取课程蓝图摊平的 `/lessons` 返回顺序，provider 原样下发为 `sortOrder`；调序改蓝图（`PUT /courses/{id}/blueprint`），`stages` 只是 Studio 阶段编排、不承担顺序。
 - **任务** → 已下线：qtclass 不再读 qtcloud-crowd，`GET /tasks` 不再存在，`/content` 也不再带 `tasks` / `taskProgress`。
 - **班级状态与字段（含展示投影）** → `PUT /admin/cohorts/{id}`（需 `role=admin`）：透传令牌更新学习云 Class；三态只进不退、逐级迁移由学习云守卫。
 - **报名** → qtclass `POST /enroll` 代理学习云报名，落学习云 `Enrollment`（同班同人幂等）。

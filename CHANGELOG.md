@@ -6,6 +6,7 @@
 
 ### 变更
 
+- provider：`/content` 课时 `sortOrder` 改用课程云 `/lessons` 的返回顺序（课程蓝图摊平：章序 → 章内序），不再按 `Course.stages` 重排；修复 AI编程课 `stages` 第二章残留旧课时 ID 导致第二章 4 课时被排到全课最后
 - provider：依赖收口（core-toolkit go `v0.1.0-alpha.6`、auth-toolkit go `v0.1.3`）与版本计划（`0.5.0` 契约冻结待定正式版 → `0.5.x` 非破坏性 → `0.6.0` 鉴权收口；`0.4.5` 线并入 `0.5.0`，原实践领券条目挂起）；文档补齐众包下线残留（CONTRIBUTING / ROADMAP / auth-pay）并刷新 `STATUS.md`
 - 本轮发版：lite/v0.6.2-beta.2（报名入口收敛为学习云报名，下线班级卡外部 `signup` 展示）、site/v0.2.1（邮箱入口全部下线，三班报名与 B/G 定制合作改指学习云报名或去掉邮箱）
 - studio/v0.3.2-alpha.2：下线工作台「实践」栏目——侧栏四项（首页 / 课程 / 班级 / 账目），删除实践列表与只读详情、`TaskApi` 与 `PracticeTask`，首页概览只留课程 / 班级两张卡（随 provider `/tasks` 下线）

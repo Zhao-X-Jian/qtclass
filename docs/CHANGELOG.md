@@ -2,6 +2,12 @@
 
 文档站的版本记录。每次 `docs/*` tag 对应一次发布，条目按站点内容写。首版走预发布（alpha），稳定后再转正式。
 
+## [Unreleased]
+
+### Changed
+
+- API 参考与开发指南更正 `/content` 课时 `sortOrder` 口径：取课程云 `/lessons` 返回顺序（课程蓝图摊平），不再声称取 `stages` 编排
+
 ## [0.1.0-alpha.4] - 2026-12-21
 
 ### Changed
