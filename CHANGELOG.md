@@ -6,6 +6,7 @@
 
 ### 变更
 
+- 本轮发版：lite/v0.6.2-rc.2（修管理员账号学习页把学习云全员名单当「我的班」导致大量重复）
 - 本轮发版：provider/v0.5.0-rc.1（自 `0.5.0-beta.4` 晋级发布候选，无代码变更）、lite/v0.6.2-rc.1（课程页分级固定按段位顺序铺开）
 - provider/v0.5.0-beta.4：`POST /orders` 收敛为服务端定价（必须带 `product_id`，拒绝客户端 `amount`）；补消费记录契约文档（`/wallet/transactions` 与 `/orders/{id}` 返回字段对齐 Lite 钱包页）
 - provider/v0.5.0-beta.4：统一鉴权中间件 `internal/auth`——非只读接口改本地 RS256 验签（公钥缺省取身份云 `/jwks`，`QTCLASS_AUTH_JWKS_URL` / `QTCLASS_AUTH_PUBLIC_KEY` 可覆盖）、`sub` 注入上下文；`/me` 资料与管理员 `role` 仍回查 `/userinfo`；认证口径改为 `authorization_required` / `token_expired`（不再出 502，长期令牌不再接受）

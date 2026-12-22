@@ -2,7 +2,7 @@
 
 学员面，任务系统。形态为 Web（不发小程序），与 site 同构部署，`lite/*` tag → `lite.class.quanttide.com`。**v0.1 里的角色 = 实践侧静态探针**——数据模型的两笔已在本仓落笔（任务的两把尺、五状态机），继续静态喂契约：不接服务端、不开提交通道，契约定型前立了通道也是白立。
 
-现状：**v0.6.2-rc.1 已发布**（当前版本线 `0.6`，发布候选）——内容壳化（五类数据由 provider `GET /content` 下发）、登录与注册（登录态统一走 `react-quanttide-auth`）、课程页报名（写 provider 报名记录）都已上线。**v0.6.2-beta.1 起实践页与任务面已下线**：底部三页签（课程 / 学习 / 我的），原任务书、两把尺筛选、任务详情与评语页整体移除（`/practice`、`/tasks/:slug`、`/feedback` 重定向回课程页），provider 也不再聚合众包任务；库存侧在 `qtcloud-crowd` lite。
+现状：**v0.6.2-rc.2 已发布**（当前版本线 `0.6`，发布候选）——内容壳化（五类数据由 provider `GET /content` 下发）、登录与注册（登录态统一走 `react-quanttide-auth`）、课程页报名（写 provider 报名记录）都已上线。**v0.6.2-beta.1 起实践页与任务面已下线**：底部三页签（课程 / 学习 / 我的），原任务书、两把尺筛选、任务详情与评语页整体移除（`/practice`、`/tasks/:slug`、`/feedback` 重定向回课程页），provider 也不再聚合众包任务；库存侧在 `qtcloud-crowd` lite。
 
 ## 优先（未完成，2026-12-09）
 

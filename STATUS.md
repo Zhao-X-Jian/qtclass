@@ -10,7 +10,7 @@
 | Scope | 最新版本 | 状态 |
 |------|---------|------|
 | Studio (`src/studio`) | v0.3.2-alpha.2 | 已发布（预发布版） |
-| Lite (`src/lite`) | v0.6.2-rc.1 | 已发布（发布候选，预发布版） |
+| Lite (`src/lite`) | v0.6.2-rc.2 | 已发布（发布候选，预发布版） |
 | Site (`src/site`) | v0.2.1 | 已发布（正式版） |
 | Provider (`src/provider`) | v0.5.0-rc.1 | 已发布（发布候选，预发布版）；`0.5.0` 正式版待验收后定（见 `src/provider/ROADMAP.md` 版本计划） |
 | CLI | — | 无 |
@@ -21,7 +21,7 @@ Flutter 课堂管理 + 互动播放器。数据经 provider（`QTCLASS_API_BASE_
 
 ### Lite
 
-学员面（React + Vite），匿名读课程与课节、登录后报名与学习；v0.6.2-beta.2 起报名入口收敛为学习云报名（下线外部 `signup` 展示），「实践」页与任务面已下线；v0.6.2-rc.1 起课程页分级固定按 通识 → 学科 → 领域 → 职业 铺开；部署 `lite.class.quanttide.com`。
+学员面（React + Vite），匿名读课程与课节、登录后报名与学习；v0.6.2-beta.2 起报名入口收敛为学习云报名（下线外部 `signup` 展示），「实践」页与任务面已下线；v0.6.2-rc.1 起课程页分级固定按 通识 → 学科 → 领域 → 职业 铺开；v0.6.2-rc.2 起管理员账号的学习页只显本人报名（不再把学习云全员名单当我的班）；部署 `lite.class.quanttide.com`。
 
 ### Site
 
