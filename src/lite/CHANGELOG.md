@@ -13,6 +13,17 @@
 - 「哪个任务交 Issue、哪个交 PR」的映射从页面组件收敛到任务模型 `submissionKindOf`，组件不再内置任务 slug 名单；校验结果与复制提示合并为一个状态区，读屏不再重复播报
 - 测试夹具与模型注释对齐上游归属：班级取学习云导出（`learn/classes.json`），示例归课程云（示例夹具移入 `src/lite/src/test/fixtures/`），不再有侧车表述
 
+## [0.6.2-alpha.6] - 2026-12-22
+
+### Fixed
+
+- iOS Safari 16.1–16.3 白屏：任务详情的外链识别正则会用了负向 lookbehind `(?<![\w/.-])`，Safari 到 16.4 才支持 lookbehind，更早的内核解析正则阶段就抛 `SyntaxError: Invalid regular expression: invalid group specifier name`，整包不执行。改写为「先吃掉一个前导字符 + 捕获组」，匹配语义不变
+- 构建守卫：产物里再出现 lookbehind（`(?<=` / `(?<!`）就让 `vite build` 直接失败并点名片段（esbuild 不会降级正则特性，这类问题只会在真机上报，只能从源头堵）
+
+### Added
+
+- `TaskDetail.test.tsx` 补外链识别守卫用例：带协议 URL、裸域名（`qtclass.com.cn/doc`）均成链接，相对路径（`src/lite/ROADMAP.md`）不误判
+
 ## [0.6.2-alpha.5] - 2026-12-22
 
 ### Changed

@@ -6,16 +6,19 @@ import { ROUTE_PATHS } from '../routes'
 
 // 只认站点与仓库地址：带协议的 URL，或不带协议但带常见顶级域名的域名；
 // 相对路径（如 src/lite/ROADMAP.md）不带顶级域名，不会被误判为外链。
+// 裸域名分支用「先吃掉一个前导字符」代替负向 lookbehind —— Safari 到 16.4 才支持 lookbehind，
+// 更早的 iOS Safari 解析这类正则时直接抛 SyntaxError，整包不执行（手机端白屏）。
 const LINK_PATTERN =
-  /https?:\/\/[^\s，。；：、（）()]+|(?<![\w/.-])(?:[a-z0-9-]+\.)+(?:com|cn|org|net|io|dev|app|cloud)(?:\/[A-Za-z0-9._~\-/%?#=&+]*)?/gi
+  /https?:\/\/[^\s，。；：、（）()]+|(?:^|[^\w/.-])((?:[a-z0-9-]+\.)+(?:com|cn|org|net|io|dev|app|cloud)(?:\/[A-Za-z0-9._~\-/%?#=&+]*)?)/gi
 
 function linkify(text: string): ReactNode[] {
   const nodes: ReactNode[] = []
   let last = 0
 
   for (const match of text.matchAll(LINK_PATTERN)) {
-    const full = match[0]
-    const index = match.index ?? 0
+    // 裸域名分支把前导字符一并吞进 match[0]，真身在捕获组；位置相应往后挪
+    const full = match[1] ?? match[0]
+    const index = (match.index ?? 0) + (match[0].length - full.length)
     const trailing = full.match(/[.,;:!?]+$/)?.[0] ?? ''
     const raw = full.slice(0, full.length - trailing.length)
     const href = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`

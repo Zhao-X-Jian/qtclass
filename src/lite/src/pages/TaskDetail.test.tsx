@@ -23,6 +23,28 @@ function paste(value: string) {
   fireEvent.change(screen.getByRole('textbox'), { target: { value } })
 }
 
+// 任务输入里的地址识别：不带协议的裸域名也要认，但不能把相对路径当外链
+function openTaskWithInputs(inputs: string[]) {
+  const base = testContent.tasks[0]
+  setContentForTest({
+    ...testContent,
+    tasks: [
+      {
+        ...base,
+        slug: 'link-demo',
+        detail: { ...base.detail, inputs },
+      },
+    ],
+  })
+  render(
+    <MemoryRouter initialEntries={['/tasks/link-demo']}>
+      <Routes>
+        <Route path="/tasks/:slug" element={<TaskDetail />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
 afterEach(() => {
   cleanup()
   installContent()
@@ -48,6 +70,22 @@ describe('交付物链接检查', () => {
     paste('')
     expect(screen.queryByText('复制链接')).toBeNull()
     expect(screen.getByRole('textbox')).toHaveAttribute('aria-invalid', 'false')
+  })
+
+  it('任务输入里的地址变成外链，相对路径不误判', () => {
+    openTaskWithInputs([
+      '示例仓库 https://github.com/quanttide/qtclass 与 qtclass.com.cn/doc',
+      '相对路径 src/lite/ROADMAP.md 不算外链',
+    ])
+    const hrefs = screen
+      .getAllByRole('link')
+      .map((el) => el.getAttribute('href') ?? '')
+      .filter((href) => href.startsWith('https://'))
+    expect(hrefs).toEqual([
+      'https://github.com/quanttide/qtclass',
+      'https://qtclass.com.cn/doc',
+    ])
+    expect(screen.queryByRole('link', { name: /ROADMAP/ })).toBeNull()
   })
 
   it('其他任务不显示输入框', () => {
