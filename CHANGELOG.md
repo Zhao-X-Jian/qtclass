@@ -6,6 +6,7 @@
 
 ### 变更
 
+- provider/v0.5.0-beta.4（进行中）：`POST /orders` 收敛为服务端定价（必须带 `product_id`，拒绝客户端 `amount`）；补消费记录契约文档（`/wallet/transactions` 与 `/orders/{id}` 返回字段对齐 Lite 钱包页）
 - provider/v0.5.0-beta.4（进行中）：统一鉴权中间件 `internal/auth`——非只读接口改本地 RS256 验签（公钥缺省取身份云 `/jwks`，`QTCLASS_AUTH_JWKS_URL` / `QTCLASS_AUTH_PUBLIC_KEY` 可覆盖）、`sub` 注入上下文；`/me` 资料与管理员 `role` 仍回查 `/userinfo`；认证口径改为 `authorization_required` / `token_expired`（不再出 502，长期令牌不再接受）
 - provider：`/content` 课时 `sortOrder` 改用课程云 `/lessons` 的返回顺序（课程蓝图摊平：章序 → 章内序），不再按 `Course.stages` 重排；修复 AI编程课 `stages` 第二章残留旧课时 ID 导致第二章 4 课时被排到全课最后
 - provider：依赖收口（core-toolkit go `v0.1.0-alpha.6`、auth-toolkit go `v0.1.3`）与版本计划（剩余变更压缩为一组 beta：`0.5.0-beta.4` 鉴权与订单收口、`0.5.0-beta.5` 条件项，收口后定 `0.5.0` 正式版；`0.4.5` 线并入 `0.5.0`，原实践领券条目挂起）；文档补齐众包下线残留（CONTRIBUTING / ROADMAP / auth-pay）并刷新 `STATUS.md`

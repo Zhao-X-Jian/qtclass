@@ -4,6 +4,8 @@
 
 ### Changed
 
+- `POST /orders` 收敛为服务端定价：必须带 `product_id` 并按商品目录取价（拒绝客户端 `amount`，400 `amount not allowed`；`scope` 取商品目录；未知 / 未上架商品 404）；`account_id` / `customer_id` 仍由服务端注入，`order_id` 规则不变
+- 消费记录对外契约补入文档：`/wallet/transactions` 与 `/orders/{id}` 返回字段（对齐 Lite 钱包页与已有单测）
 - 统一鉴权中间件（`internal/auth`）：非只读接口从逐次回查身份云 `/userinfo` 切换为本地 RS256 验签（公钥缺省取 `<API_BASE>/qtcloud-auth/jwks`，可用 `QTCLASS_AUTH_JWKS_URL` 覆盖或 `QTCLASS_AUTH_PUBLIC_KEY` 静态公钥），验签通过把 `sub` 与 claims 注入请求上下文；`/me`、`/enroll`、`/enrollments`、`/admin/enrollments`、`/admin/cohorts/{id}` 与支付代理路由统一接入，只读契约与 `/healthz` 保持公开；移除各 handler 逐次 `UserInfo` 鉴权
 - 管理端 `role=admin`：先看令牌 claims 的 `roles`，缺失时回查 `/userinfo` 取 `role`（身份云访问令牌当前只签 `sub` / `aud` / `exp`，无角色 claim）；`/me` 账号资料仍回查 `/userinfo`
 - 认证失败口径调整：缺凭据或无效 401 `authorization_required`，过期 401 `token_expired`（带 RFC 6750 `WWW-Authenticate`）；本地验签不再产生 502 `auth_upstream_unavailable`（仅 `/me` 资料与管理员角色回查时出现）；长期令牌（`qtpat_`）不走本地验签，一律 401

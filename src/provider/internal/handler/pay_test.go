@@ -176,19 +176,40 @@ func TestWalletAndWalletLists(t *testing.T) {
 
 func TestCreateOrderInjectsIdentityAndIdempotency(t *testing.T) {
 	h, cap := newPayMux(t, true)
-	body := `{"order_id":"O-1","account_id":"acc_evil","customer_id":"evil","scope":"course","amount":99.99}`
+
+	// 服务端按 product_id 取价：身份字段由服务端注入，scope 取商品目录
+	body := `{"order_id":"O-1","product_id":"lesson:course-1:lesson-1","account_id":"acc_evil","customer_id":"evil","scope":"evil"}`
 	rec := doPayReq(t, h, http.MethodPost, "/orders", "user-token", body)
 	assertHTTPStatus(t, rec, 201)
 	var forward map[string]any
 	if err := json.Unmarshal(cap.lastBody, &forward); err != nil {
 		t.Fatal(err)
 	}
-	if forward["account_id"] != "acc_sub-user" || forward["customer_id"] != "sub-user" || forward["order_id"] != "O-1" {
+	if forward["account_id"] != "acc_sub-user" || forward["customer_id"] != "sub-user" ||
+		forward["order_id"] != "O-1" || forward["product_id"] != "lesson:course-1:lesson-1" ||
+		forward["scope"] != "course" {
 		t.Fatalf("forwarded body = %s", cap.lastBody)
+	}
+	if _, has := forward["amount"]; has {
+		t.Fatalf("client amount must not be forwarded: %s", cap.lastBody)
+	}
+
+	// 客户端传 amount 一律拒绝
+	rec = doPayReq(t, h, http.MethodPost, "/orders", "user-token", `{"order_id":"O-1","product_id":"lesson:course-1:lesson-1","amount":1}`)
+	assertHTTPStatus(t, rec, http.StatusBadRequest)
+	if !strings.Contains(rec.Body.String(), `"amount not allowed"`) {
+		t.Fatalf("amount reject body = %s", rec.Body.String())
+	}
+
+	// 缺 product_id → 400
+	rec = doPayReq(t, h, http.MethodPost, "/orders", "user-token", `{"order_id":"O-1","scope":"course"}`)
+	assertHTTPStatus(t, rec, http.StatusBadRequest)
+	if !strings.Contains(rec.Body.String(), `"product_id required"`) {
+		t.Fatalf("product_id reject body = %s", rec.Body.String())
 	}
 
 	// 无 order_id 时取 Idempotency-Key 请求头
-	req := httptest.NewRequest(http.MethodPost, "/orders", strings.NewReader(`{"scope":"course","amount":1}`))
+	req := httptest.NewRequest(http.MethodPost, "/orders", strings.NewReader(`{"product_id":"lesson:course-1:lesson-1"}`))
 	req.Header.Set("Authorization", testAuthorization("Bearer user-token"))
 	req.Header.Set("Idempotency-Key", "order-from-header")
 	rec = httptest.NewRecorder()
@@ -199,8 +220,17 @@ func TestCreateOrderInjectsIdentityAndIdempotency(t *testing.T) {
 	}
 
 	// 两者都没有 → 400
-	rec = doPayReq(t, h, http.MethodPost, "/orders", "user-token", `{"scope":"course","amount":1}`)
+	rec = doPayReq(t, h, http.MethodPost, "/orders", "user-token", `{"product_id":"lesson:course-1:lesson-1"}`)
 	assertHTTPStatus(t, rec, 400)
+
+	// 未登记 / 未上架商品 → 404
+	rec = doPayReq(t, h, http.MethodPost, "/orders", "user-token", `{"order_id":"O-1","product_id":"nope"}`)
+	assertHTTPStatus(t, rec, 404)
+
+	// 未配置支付代理 → 503
+	disabled, _ := newPayMux(t, false)
+	rec = doPayReq(t, disabled, http.MethodPost, "/orders", "user-token", `{"order_id":"O-1","product_id":"lesson:course-1:lesson-1"}`)
+	assertHTTPStatus(t, rec, 503)
 }
 
 func TestGetOrderOwnership(t *testing.T) {

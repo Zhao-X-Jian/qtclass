@@ -58,7 +58,7 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/sample-content go run ./cmd/server
 | GET | `/wallet/transactions` | 交易流水，透传 `limit` / `offset` |
 | GET | `/wallet/coupons` | 优惠券列表 |
 | GET | `/wallet/vouchers` | 代金券列表 |
-| POST | `/orders` | 下单并结算；服务端注入 `account_id` / `customer_id`，`order_id` 缺失时取 `Idempotency-Key` 头 |
+| POST | `/orders` | 下单并结算：必须带 `product_id`，服务端按商品目录定价并拒绝客户端传入 `amount`；服务端注入 `account_id` / `customer_id`，`order_id` 缺失时取 `Idempotency-Key` 头 |
 | GET | `/orders/{id}` | 订单查询，校验归属当前登录人 |
 | POST | `/pay` | 发起微信 JSAPI / 支付宝网页支付（透传 qtcloud-pay `/pay`） |
 | GET | `/pay/query/{id}` | 支付状态查询，映射到 qtcloud-pay `GET /query/{order_id}` |

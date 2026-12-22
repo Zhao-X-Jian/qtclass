@@ -236,18 +236,41 @@ func (h *PayHandler) adminAccount(w http.ResponseWriter, r *http.Request) (*pay.
 	return acc, true
 }
 
-// CreateOrder POST /orders：下单并结算。account_id/customer_id 由服务端注入，
-// 忽略客户端传入值；order_id 缺失时取 Idempotency-Key 请求头（保证重试幂等）。
+// CreateOrder POST /orders：下单并结算。服务端按商品目录定价（必须带 product_id，
+// 拒绝客户端传入 amount）；account_id / customer_id 由服务端注入，order_id 缺失时取
+// Idempotency-Key 请求头（保证重试幂等）。
 func (h *PayHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 	p, ok := principal(w, r)
 	if !ok {
 		return
 	}
-	acc, ok := h.resolveAccount(w, r, p.Subject)
-	if !ok {
+	if h.Client == nil {
+		httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
 		return
 	}
 	body, ok := decodeJSONObject(w, r)
+	if !ok {
+		return
+	}
+	productID := stringField(body, "product_id")
+	if productID == "" {
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "product_id required"})
+		return
+	}
+	if _, has := body["amount"]; has {
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "amount not allowed"})
+		return
+	}
+	product, _, err := h.Client.GetProduct(r.Context(), productID)
+	if err != nil {
+		writePayError(w, err)
+		return
+	}
+	if !product.Active {
+		httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "product not found"})
+		return
+	}
+	acc, ok := h.resolveAccount(w, r, p.Subject)
 	if !ok {
 		return
 	}
@@ -261,6 +284,10 @@ func (h *PayHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body["order_id"] = orderID
+	body["product_id"] = productID
+	if product.Scope != "" {
+		body["scope"] = product.Scope
+	}
 	body["account_id"] = acc.ID
 	body["customer_id"] = p.Subject
 	raw, err := json.Marshal(body)

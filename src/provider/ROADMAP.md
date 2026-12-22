@@ -11,7 +11,7 @@
 | 版本 | 状态 | 范围 |
 |------|------|------|
 | `0.5.0-beta.3` | 已发布（2026-12-22） | 侧车彻底移除、众包任务面下线、依赖收口；上游两云对齐正式版（课程云 `provider/v0.2.5`、学习云 `provider/v0.1.0`） |
-| `0.5.0-beta.4` | 进行中 · 鉴权已落地 | 统一 `AuthMiddleware`（本地 RS256 验签）与旧鉴权路径清理已完成；`POST /orders` 收敛、支付回调白名单、消费记录契约对齐待做 |
+| `0.5.0-beta.4` | 进行中 · 鉴权与订单已收口 | 统一 `AuthMiddleware`（本地 RS256 验签）、旧鉴权路径清理与 `POST /orders` 服务端定价收敛已完成；支付回调白名单待 qtcloud-pay F3/T5 |
 | `0.5.0-beta.5` | 规划中 · 条件项 | 业务拍板后立项：报名校验余额/订单、课堂扣费校验学习云状态、价格进 `/content`（`version` v4）、支付配置启动必填 |
 | `0.5.0` | 待定（beta 线收口后定版） | 契约冻结；此后非破坏性归 `0.5.x`、破坏性归 `0.6.0` |
 
@@ -123,9 +123,9 @@
 - [x] 统一 `AuthMiddleware`（2026-12-22）：`internal/auth` 本地 RS256 验签身份云访问令牌（公钥缺省取 `<API_BASE>/qtcloud-auth/jwks`，`QTCLASS_AUTH_JWKS_URL` / `QTCLASS_AUTH_PUBLIC_KEY` 可覆盖），验签通过把 `sub` 与 claims 注入请求上下文；缺凭据 / 无效 401 `authorization_required`，过期 401 `token_expired`，本地验签不再出 502；长期令牌（`qtpat_`）不走本地验签
 - [x] 既有 `/me`、`/enroll`、`/enrollments`、`/admin/enrollments`、`/admin/cohorts/{id}` 与支付代理路由统一接入新鉴权中间件（只读契约与 `/healthz` 公开）；管理员 `role=admin` 先看 claims `roles`，无时回查 `/userinfo`（访问令牌当前只签 `sub` / `aud` / `exp`）
 - [x] 清理旧鉴权路径：移除各 handler 逐次 `UserInfo` 鉴权，失败口径收敛到 `internal/auth`；`/me` 资料与管理员角色回查保留 `writeAuthError` 映射
-- [ ] 既有 `POST /orders` 收敛为服务端定价并拒绝客户端任意 `amount`，或下线改由课堂扣费端点承接（既有行为变更）
-- [ ] 支付渠道异步回调白名单路由：不走用户 JWT 鉴权，不暴露 `X-Admin-Token`（依赖 qtcloud-pay F3/T5）
-- [ ] 我的消费记录：`GET /wallet/transactions`（已有）与订单查询对外契约在 Lite 消费页对齐文档与测试
+- [x] 既有 `POST /orders` 收敛为服务端定价并拒绝客户端任意 `amount`（2026-12-22）：必须带 `product_id`，按商品目录取价（`scope` 取商品目录，未知 / 未上架商品 404）；客户端传 `amount` 回 400 `amount not allowed`；`account_id` / `customer_id` 仍由服务端注入
+- [ ] 支付渠道异步回调白名单路由：不走用户 JWT 鉴权，不暴露 `X-Admin-Token`（依赖 qtcloud-pay F3/T5；pay 尚无回调端点，待上游交付）
+- [x] 我的消费记录：`GET /wallet/transactions` 与 `GET /orders/{id}` 对外契约已在 API 参考补全返回字段（对齐 Lite 钱包页类型与单测）；provider 单测覆盖流水、订单归属与课堂消费，Lite 钱包页 / `pay` 服务测试覆盖消费流水展示
 
 #### `0.5.0-beta.5` — 条件项（业务拍板后立项）
 

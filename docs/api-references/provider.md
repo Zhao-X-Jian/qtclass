@@ -337,7 +337,7 @@ Authorization: Bearer <token>
 | GET | `/wallet/transactions` | 交易流水，透传 `limit` / `offset` |
 | GET | `/wallet/coupons` | 优惠券列表 |
 | GET | `/wallet/vouchers` | 代金券列表 |
-| POST | `/orders` | 下单并结算；provider 注入 `account_id` / `customer_id`，忽略客户端传入值；`order_id` 缺失时取 `Idempotency-Key` 或 `X-Idempotency-Key` 请求头，两者都无回 400 |
+| POST | `/orders` | 下单并结算：必须带 `product_id`，服务端按商品目录取价并拒绝客户端 `amount`（400 `amount not allowed`）；`account_id` / `customer_id` 由服务端注入，`scope` 取商品目录；`order_id` 缺失时取 `Idempotency-Key` 或 `X-Idempotency-Key` 请求头，两者都无回 400 |
 | GET | `/orders/{id}` | 订单查询；订单归属不是当前登录人时回 404 `order not found` |
 | POST | `/pay` | 透传 qtcloud-pay `POST /pay`（body 含 `order_id` / `amount` / `subject` 等） |
 | GET | `/pay/query/{id}` | 映射到 qtcloud-pay `GET /query/{order_id}` |
@@ -351,6 +351,10 @@ Authorization: Bearer <token>
 | POST | `/learn/consume` | 课堂消费扣费：登录学员按课程/课时消费，服务端按商品取价并注入账户/客户，忽略客户端金额；订单号缺省按 `sub+商品` 派生幂等 |
 
 - 金额与载荷形状按 qtcloud-pay 当前契约透传（订单 `amount` 为结构化 `money.Money`：`{"amount": 整数分, "currency": "CNY"}`；渠道 `/pay` 的 `amount` 为元）。
+- **消费记录契约**（透传 pay，Lite 钱包页按此渲染）：
+  - `GET /wallet`：`{id, customer_id, balance: money.Money}`；
+  - `GET /wallet/transactions`：`{account_id, transactions: [{id, account_id, type, amount: money.Money, balance_after: money.Money, order_id?, note?, created_at}]}`，`type` 取值 `recharge` / `consume` / `refund` / `issue` / `redeem`（Lite 分别展示为充值 / 消费 / 退款 / 发券 / 核销）；
+  - `GET /orders/{id}`：`{id, customer_id, account_id, product_id?, scope?, amount: money.Money, status: created|settled, settle_detail?, created_at, settled_at?}`；订单归属不是当前登录人时回 404。
 - 错误口径：pay 的 400 / 404 / 409 / 422 原样透传；pay 401 / 403 统一回 `502` `{"error":"pay authorization failed"}`；其他上游故障回 `502` `{"error":"pay upstream unavailable"}`；网络不可达或未配置回 `503` `{"error":"pay unavailable"}`。
 - 支付渠道异步通知回调（pay F3/T5）尚未接入，当前闭环依赖钱包记额度与余额/券结算。
 
