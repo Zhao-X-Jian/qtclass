@@ -10,6 +10,11 @@
 
 ### Changed
 
+- 学习页重写：一个学员可能同时报几个班（AI编程 / AI办公 / AI创意 / AI写作 / 生产实习），改为**按班逐条列**——每个班自己的课程与期次、自己的进度条与「已完成 N 个课时，还剩 M 个」、自己的待续课时与「标记学完」，班与班之间不互相顶替；不再拿「最近一条报名」代表全部
+- 学习页数据流收进 SWR：进度按「登录态 + 报名 id」缓存（换班、退出、换号自然换 key），标记学完改为乐观更新 + 失败回滚（原来靠手写 `snapshot.key` 与 `alive` 标志）
+- 学习页待续课时先列 3 个，其余给「还有 N 个待上」并链到课程主页（AI编程一期 16 个课时，全铺会撑爆页面）；进度条带 `role="progressbar"` 与 `aria-valuenow/max`
+- 环境变量去掉 `VITE_` 前缀（仓库约定统一）：`QTCLASS_API_BASE_URL`、`QTCLOUD_LEARN_API_BASE_URL`、`QTCLOUD_OPERATION_API_BASE_URL` 与 `QTCLOUD_AUTH_BASE_URL` 一并在 `vite.config.ts` 的 `injectEnv` 里 `define` 进 `import.meta.env`；读取侧改成「空串也退回缺省」，不再依赖 `??`（缺省注入是空串，`??` 不会触发）
+
 - 「哪个任务交 Issue、哪个交 PR」的映射从页面组件收敛到任务模型 `submissionKindOf`，组件不再内置任务 slug 名单；校验结果与复制提示合并为一个状态区，读屏不再重复播报
 - 测试夹具与模型注释对齐上游归属：班级取学习云导出（`learn/classes.json`），示例归课程云（示例夹具移入 `src/lite/src/test/fixtures/`），不再有侧车表述
 

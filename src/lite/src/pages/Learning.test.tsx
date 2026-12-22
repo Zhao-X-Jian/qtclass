@@ -6,13 +6,21 @@ import { installContent } from '../test/content'
 import { LEARN_API_BASE_URL } from '../services/content'
 
 const USERINFO = { sub: 'sub-1', username: 'zhangsan', email: 'zhangsan@example.com', nickname: '张三' }
-const ENROLLMENT = { id: 'enr-1', cohortId: 'demo-programming-1', subject: 'sub-1', username: 'zhangsan', createdAt: '2026-12-08T00:00:00Z' }
-const PROGRESS_URL = `${LEARN_API_BASE_URL}/enrollments/enr-1/progress`
+
+/** 一条报名记录：班级取夹具里真实存在的期次 */
+function enrollment(id: string, cohortId: string, createdAt: string) {
+  return { id, cohortId, subject: 'sub-1', username: 'zhangsan', createdAt }
+}
+
+const CODE = enrollment('enr-code', 'demo-programming-1', '2026-12-08T00:00:00Z')
+const OFFICE = enrollment('enr-office', 'demo-office-1', '2026-12-09T00:00:00Z')
+const INTERN = enrollment('enr-intern', 'demo-intern-1', '2026-12-10T00:00:00Z')
 
 /** 按路径分派的 fetch 桩：身份、报名名单、学习云课时进度三类请求 */
 function stubApi(handlers: {
   enrollments?: unknown[]
-  lessons?: string[]
+  /** 报名 id → 已完成课时清单 */
+  lessons?: Record<string, string[]>
   progressStatus?: number
   markStatus?: number
   markBody?: unknown
@@ -22,20 +30,22 @@ function stubApi(handlers: {
     if (path.endsWith('/userinfo')) {
       return { ok: true, status: 200, json: async () => USERINFO }
     }
-    if (path === PROGRESS_URL) {
+    const progress = path.match(new RegExp(`${LEARN_API_BASE_URL}/enrollments/(.+)/progress`))
+    if (progress) {
+      const id = decodeURIComponent(progress[1])
       if (init?.method === 'POST') {
         const status = handlers.markStatus ?? 200
         return {
           ok: status < 400,
           status,
-          json: async () => handlers.markBody ?? { enrollmentId: 'enr-1', lessons: ['code-01-first', 'code-02-second'] },
+          json: async () => handlers.markBody ?? { enrollmentId: id, lessons: handlers.lessons?.[id] ?? [] },
         }
       }
       const status = handlers.progressStatus ?? 200
       return {
         ok: status < 400,
         status,
-        json: async () => ({ enrollmentId: 'enr-1', lessons: handlers.lessons ?? [] }),
+        json: async () => ({ enrollmentId: id, lessons: handlers.lessons?.[id] ?? [] }),
       }
     }
     if (path.endsWith('/enrollments')) {
@@ -79,26 +89,70 @@ describe('学习页', () => {
 
     expect(await screen.findByText(/还没报名/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '课程页' })).toHaveAttribute('href', '/')
-    expect(screen.queryByText(/待上的课时/)).toBeInTheDocument()
   })
 
-  it('有报名：我的班显示班名与课程，待续课时列出未学完的课时', async () => {
+  it('一个班一块：列出未学完的课时，并给已是完成数的说明', async () => {
     login()
-    stubApi({ enrollments: [ENROLLMENT], lessons: ['code-01-first'] })
+    stubApi({ enrollments: [CODE], lessons: { 'enr-code': ['code-01-first'] } })
     render(<App />)
 
-    expect(await screen.findByText('首期')).toBeInTheDocument()
-    expect(screen.getByText('示例编程')).toBeInTheDocument()
-    expect(screen.getByText('示例编程第二课')).toBeInTheDocument()
-    expect(screen.getByText('示例编程第三课')).toBeInTheDocument()
+    expect(await screen.findByText('示例编程')).toBeInTheDocument()
+    expect(screen.getByText('首期')).toBeInTheDocument()
     // 已学完的 code-01-first 不在待续清单里（等进度载荷回来）
     await waitFor(() => expect(screen.queryByText('示例编程第一课')).toBeNull())
-    expect(await screen.findByText(/已完成 1 个课时，还剩 2 个/)).toBeInTheDocument()
+    expect(screen.getByText('示例编程第二课')).toBeInTheDocument()
+    expect(screen.getByText('示例编程第三课')).toBeInTheDocument()
+    expect(screen.getByText(/已完成 1 个课时，还剩 2 个/)).toBeInTheDocument()
+    const bar = screen.getByRole('progressbar')
+    expect(bar).toHaveAttribute('aria-valuenow', '1')
+    expect(bar).toHaveAttribute('aria-valuemax', '3')
+  })
+
+  it('报了多个班：每班各自一块，进度按各自报名取，不互相顶替', async () => {
+    login()
+    const mock = stubApi({
+      enrollments: [CODE, OFFICE],
+      lessons: { 'enr-code': ['code-01-first'], 'enr-office': [] },
+    })
+    render(<App />)
+
+    // 两门课都出现，各自的待续课时也在
+    expect(await screen.findByText('示例办公')).toBeInTheDocument()
+    expect(screen.getByText('示例编程')).toBeInTheDocument()
+    expect(screen.getByText('示例办公第一课')).toBeInTheDocument()
+    expect(await screen.findByText('示例编程第二课')).toBeInTheDocument()
+
+    // 两个班的进度各取各的：示例编程已完成 1，示例办公一课时未学
+    await waitFor(() => expect(screen.queryByText('示例编程第一课')).toBeNull())
+    expect(screen.getByText(/已完成 1 个课时，还剩 2 个/)).toBeInTheDocument()
+    expect(screen.getByText(/已完成 0 个课时，还剩 2 个/)).toBeInTheDocument()
+
+    const progressCalls = mock.mock.calls
+      .map(([url]) => String(url))
+      .filter((url) => url.endsWith('/progress'))
+    expect(progressCalls.some((url) => url.includes('enr-code'))).toBe(true)
+    expect(progressCalls.some((url) => url.includes('enr-office'))).toBe(true)
+  })
+
+  it('待续课时超过三个：先列三个，其余给课程主页', async () => {
+    login()
+    // 生产实习一期有四个课时
+    stubApi({ enrollments: [INTERN], lessons: {} })
+    render(<App />)
+
+    expect(await screen.findByText('第一周：示例任务')).toBeInTheDocument()
+    expect(screen.getByText('第三周：示例任务')).toBeInTheDocument()
+    expect(screen.queryByText('第四周：示例任务')).toBeNull()
+    expect(screen.getByText(/还有 1 个待上/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '示例实习课程主页' })).toHaveAttribute(
+      'href',
+      '/courses/demo-intern',
+    )
   })
 
   it('标记学完：POST 学习云进度接口，课时移出待续清单', async () => {
     login()
-    const mock = stubApi({ enrollments: [ENROLLMENT], lessons: ['code-01-first'] })
+    const mock = stubApi({ enrollments: [CODE], lessons: { 'enr-code': ['code-01-first'] } })
     render(<App />)
 
     const row = (await screen.findByText('示例编程第二课')).closest('.learningLessonItem') as HTMLElement
@@ -106,14 +160,27 @@ describe('学习页', () => {
 
     await waitFor(() => expect(screen.queryByText('示例编程第二课')).toBeNull())
     const post = mock.mock.calls.find(
-      ([url, init]) => String(url) === PROGRESS_URL && (init as RequestInit)?.method === 'POST',
+      ([url, init]) => String(url) === `${LEARN_API_BASE_URL}/enrollments/enr-code/progress` && (init as RequestInit)?.method === 'POST',
     ) as unknown as [string, RequestInit]
     expect(post[1].body).toBe(JSON.stringify({ lessonSlug: 'code-02-second', status: 'done' }))
   })
 
+  it('标记失败：课时回到待续清单，并给出错误提示', async () => {
+    login()
+    stubApi({ enrollments: [CODE], lessons: { 'enr-code': ['code-01-first'] }, markStatus: 500 })
+    render(<App />)
+
+    const row = (await screen.findByText('示例编程第二课')).closest('.learningLessonItem') as HTMLElement
+    fireEvent.click(within(row).getByRole('button', { name: '标记学完' }))
+
+    expect(await screen.findByText(/进度没更新成功/)).toBeInTheDocument()
+    expect(await screen.findByText('示例编程第二课')).toBeInTheDocument()
+    expect(screen.getByText(/已完成 1 个课时，还剩 2 个/)).toBeInTheDocument()
+  })
+
   it('进度读不到时给提示，不假装全学完了', async () => {
     login()
-    stubApi({ enrollments: [ENROLLMENT], progressStatus: 503 })
+    stubApi({ enrollments: [CODE], progressStatus: 503 })
     render(<App />)
 
     expect(await screen.findByText(/进度暂时读不到/)).toBeInTheDocument()
@@ -122,7 +189,7 @@ describe('学习页', () => {
 
   it('我该做的事：只列未交完的任务，点卡进任务详情', async () => {
     login()
-    stubApi({ enrollments: [ENROLLMENT] })
+    stubApi({ enrollments: [CODE] })
     render(<App />)
 
     // 已通过（示例任务五）不再出现在「我该做的事」里
@@ -135,11 +202,7 @@ describe('学习页', () => {
 
   it('任务都交完给收尾空态', async () => {
     login()
-    stubApi({
-      enrollments: [
-        { id: 'enr-1', cohortId: 'demo-programming-1', subject: 'sub-1', username: 'zhangsan', createdAt: '2026-12-08T00:00:00Z' },
-      ],
-    })
+    stubApi({ enrollments: [CODE] })
     render(<App />)
 
     // 夹具里仍有待做 / 进行 / 退回的任务，摘要照常给出计数

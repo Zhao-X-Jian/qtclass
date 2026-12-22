@@ -9,9 +9,9 @@ const DEFAULT_BASE_URL = 'https://api.quanttide.com/qtcloud-operation'
 /** qtclass 的平台层标记（划分范围未定，先按现有平台记录的口径） */
 export const FEEDBACK_TAGS = { business: 'qtclass', product: 'qtclass' } as const
 
-/** 产品运营云网关：默认生产；需要指别处时构建注入 VITE_QTCLOUD_OPERATION_API_BASE_URL */
+/** 产品运营云网关：默认生产；需要指别处时构建注入 QTCLOUD_OPERATION_API_BASE_URL */
 export function operationApiBase(): string {
-  const fromEnv = import.meta.env.VITE_QTCLOUD_OPERATION_API_BASE_URL as string | undefined
+  const fromEnv = import.meta.env.QTCLOUD_OPERATION_API_BASE_URL
   const base = fromEnv && fromEnv.trim() ? fromEnv.trim() : DEFAULT_BASE_URL
   return base.replace(/\/+$/, '')
 }

@@ -2,19 +2,24 @@ import fs from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// 环境变量不带 VITE_ 前缀（仓库约定）：构建期把进程环境映射进 import.meta.env，
-// quanttide-auth 的 DEFAULT_BASE_URL 从这里取；未注入时正式构建回生产入口。
+// 环境变量不带 VITE_ 前缀（仓库约定）：构建期把进程环境映射成 import.meta.env 上的同名键，
+// 缺省值是空串，由各服务在读取时自己退回默认入口。
+const INJECTED_ENV_KEYS = [
+  'QTCLOUD_AUTH_BASE_URL',
+  'QTCLASS_API_BASE_URL',
+  'QTCLOUD_LEARN_API_BASE_URL',
+  'QTCLOUD_OPERATION_API_BASE_URL',
+] as const
+
 function injectEnv() {
   return {
     name: 'inject-env',
     config() {
-      return {
-        define: {
-          'import.meta.env.QTCLOUD_AUTH_BASE_URL': JSON.stringify(
-            process.env.QTCLOUD_AUTH_BASE_URL ?? '',
-          ),
-        },
+      const define: Record<string, string> = {}
+      for (const key of INJECTED_ENV_KEYS) {
+        define[`import.meta.env.${key}`] = JSON.stringify(process.env[key] ?? '')
       }
+      return { define }
     },
   }
 }

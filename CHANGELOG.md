@@ -6,6 +6,8 @@
 
 ### 变更
 
+- lite：学习页重写——按班逐条列（每班自己的进度条、待续课时、标记学完），进度走 SWR（key 绑报名 id），标记改为乐观更新 + 失败回滚；待续课时超过 3 个折叠到课程主页
+- lite：环境变量统一去掉 `VITE_` 前缀（`QTCLASS_API_BASE_URL` / `QTCLOUD_LEARN_API_BASE_URL` / `QTCLOUD_OPERATION_API_BASE_URL` 与 `QTCLOUD_AUTH_BASE_URL`），部署工作流与文档同步
 - lite/v0.6.2-alpha.6：修 iOS Safari 16.1–16.3 白屏——任务详情外链正则去掉负向 lookbehind（Safari 16.4 才支持，更早内核解析即 `SyntaxError` 整包不执行），并加构建守卫：产物再出现 lookbehind 即 build 失败
 - lite/v0.6.2-alpha.5：启动兜底改为带诊断信息——按失败类型分开报（内核不支持 ES module / 静态资源没取到 / 脚本抛异常 / 无异常也无内容时 10 秒超时），并输出构建号、入口资源、真实异常（含 `SyntaxError` 文件与行列号）与能力探测表，可一键复制
 - provider/v0.5.0-beta.1：`0.5.0-alpha.6` 晋级 beta——侧车移除、示例/班级展示投影归云已上线验证，对外接口与载荷进入冻结期

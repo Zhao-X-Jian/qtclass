@@ -33,5 +33,5 @@
 - 发版三处同笔：`package.json`（或 Go 侧对应文件）+ 组件 CHANGELOG 定版 + tag；lite 用 `lite/vX.Y.Z`，provider 用 `provider/vX.Y.Z`。版本号由用户定。
 - 每个 tag 必须建 GitHub Release（标题 = tag 名，正文取该版本 CHANGELOG 段；预发布勾 Pre-release）。只有 tag 没有 Release 算没发完。
 - lite 的 CHANGELOG 历史上出现过重复的 `## [Unreleased]` 锚点，定版时锚定文件开头的 `# CHANGELOG\n\n## [Unreleased]`。
-- lite 部署注入的环境变量：`VITE_QTCLOUD_AUTH_BASE_URL`（repo var `QTCLOUD_AUTH_BASE_URL`）、`VITE_QTCLASS_API_BASE_URL`（repo var `QTCLASS_API_BASE_URL`）。缺后者会让线上壳找不到内容源。
+- lite 部署注入的环境变量（一律不带 `VITE_` 前缀，由 `vite.config.ts` 的 `injectEnv` 映射进产物）：`QTCLOUD_AUTH_BASE_URL`、`QTCLASS_API_BASE_URL`（缺它线上壳找不到内容源）、`QTCLOUD_LEARN_API_BASE_URL`（缺省取内容基址同域名下的 `/qtcloud-learn`）、`QTCLOUD_OPERATION_API_BASE_URL`（意见反馈网关，缺省生产）。
 - 网关路由手工配并记录：`api.quanttide.com` 的路由由 `categories/quanttide-platform/scripts/api-gateway/deploy.sh` 维护，新增 provider 端点后要补一行并重跑该脚本。

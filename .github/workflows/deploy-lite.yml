@@ -40,9 +40,9 @@ jobs:
           # 环境变量不带 VITE_ 前缀（仓库约定），vite.config.ts 的 injectEnv 映射进产物
           QTCLOUD_AUTH_BASE_URL: ${{ vars.QTCLOUD_AUTH_BASE_URL }}
           # 课程内容全部来自 qtclass-provider：课程、班级、示例、课时、任务
-          VITE_QTCLASS_API_BASE_URL: ${{ vars.QTCLASS_API_BASE_URL }}
+          QTCLASS_API_BASE_URL: ${{ vars.QTCLASS_API_BASE_URL }}
           # 意见反馈默认走生产网关，需要覆盖时设 repo var
-          VITE_QTCLOUD_OPERATION_API_BASE_URL: ${{ vars.QTCLOUD_OPERATION_API_BASE_URL }}
+          QTCLOUD_OPERATION_API_BASE_URL: ${{ vars.QTCLOUD_OPERATION_API_BASE_URL }}
 
       - name: Setup ossutil
         uses: manyuanrong/setup-ossutil@v3.0

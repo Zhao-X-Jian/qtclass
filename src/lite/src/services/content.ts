@@ -8,9 +8,9 @@ import {
 } from '../models/content'
 import { parseContent } from './contentValidation'
 
-/** 内容基址：qtclass-provider（`GET /content`），构建注入 `VITE_QTCLASS_API_BASE_URL` */
+/** 内容基址：qtclass-provider（`GET /content`），构建注入 `QTCLASS_API_BASE_URL` */
 export const CONTENT_API_BASE_URL: string =
-  import.meta.env.VITE_QTCLASS_API_BASE_URL ?? 'http://localhost:8080'
+  import.meta.env.QTCLASS_API_BASE_URL || 'http://localhost:8080'
 
 /** 学习云基址：报名、报名名单与课时进度直连 qtcloud-learn，缺省取内容基址同域名下的 `/qtcloud-learn` */
 function learnBaseFrom(contentBase: string): string {
@@ -22,7 +22,7 @@ function learnBaseFrom(contentBase: string): string {
 }
 
 export const LEARN_API_BASE_URL: string =
-  import.meta.env.VITE_QTCLOUD_LEARN_API_BASE_URL ?? learnBaseFrom(CONTENT_API_BASE_URL)
+  import.meta.env.QTCLOUD_LEARN_API_BASE_URL || learnBaseFrom(CONTENT_API_BASE_URL)
 
 export { ContentError, SUPPORTED_CONTENT_VERSION }
 export type { Content, ContentErrorKind }

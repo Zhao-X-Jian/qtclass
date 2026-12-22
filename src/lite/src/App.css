@@ -1360,3 +1360,51 @@
   color: var(--ink-soft);
   cursor: progress;
 }
+
+/* 一个班一块：头行（课程 / 期次 / 状态）与课时清单竖着排 */
+.learningCohortPlan {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.learningCohortHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.learningCohortPlan .learningLessonList {
+  margin-top: 0.2rem;
+}
+
+.learningMore {
+  margin: 0.2rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.learningMore a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+/* 课时进度：一条细进度条，把「已完成 / 总数」从文字里解放出来 */
+.learningProgress {
+  display: block;
+  height: 6px;
+  margin: 0.5rem 0 0;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.learningProgressFill {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.2s ease-out;
+}

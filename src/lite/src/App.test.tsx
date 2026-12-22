@@ -15,7 +15,7 @@ describe('页面渲染冒烟', () => {
     { path: '/tasks/sample-task-5', text: '示例任务五' },
     { path: '/tasks/sample-task-1', text: '任务背景' },
     { path: '/', text: '示例创意' },
-    { path: '/learning', text: '待续的课时' },
+    { path: '/learning', text: '我的班' },
     { path: '/courses/demo-create', text: '阶段一 · 起步' },
     { path: '/mine', text: '登录后展示账号信息' },
     { path: '/mine/feedback', text: '登录后提交反馈' },
