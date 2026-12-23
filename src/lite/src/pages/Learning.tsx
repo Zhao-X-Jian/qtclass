@@ -4,9 +4,9 @@
 // 报名名单来自 EnrollmentProvider（学习云 /enrollments）；课时进度走 services/progress.ts，
 // 以 SWR 按「登录态 + 报名 id」缓存——换班、退出、换号自然换 key；
 // 班级名与课时清单来自 provider 下发的内容快照（models/cohort.ts、models/lesson.ts）。
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import useSWR from 'swr'
+import useSWR, { useSWRConfig } from 'swr'
 import { useAuth } from 'react-quanttide-auth'
 import { useEnrollments } from '../components/enrollmentContext'
 import { cohortById, COHORT_STATUS_LABEL } from '../models/cohort'
@@ -39,6 +39,7 @@ function createdAtOf(row: Enrollment): number {
 // 每个班各持一份进度缓存与标记状态，班与班之间互不串。
 function ClassPlan({ enrollment }: { enrollment: Enrollment }) {
   const { token } = useAuth()
+  const { cache } = useSWRConfig()
   const id = enrollmentIdOf(enrollment)
   const cohort = cohortById(enrollment.cohortId)
   const course = cohort ? getCourse(cohort.course) : undefined
@@ -54,8 +55,11 @@ function ClassPlan({ enrollment }: { enrollment: Enrollment }) {
     { revalidateOnFocus: false, shouldRetryOnError: false },
   )
 
-  const [marking, setMarking] = useState<string | null>(null)
-  const [markError, setMarkError] = useState<string | null>(null)
+  // 写入锁与错误同属当前会话缓存：切页回来仍等待在途请求，也能接到失败提示。
+  const markingKey = token ? `learning:marking:${token}:${id}` : null
+  const { data: marking = null, mutate: putMarking } = useSWR<string | null>(markingKey, null)
+  const markErrorKey = token ? `learning:mark-error:${token}:${id}` : null
+  const { data: markError = null, mutate: putMarkError } = useSWR<string | null>(markErrorKey, null)
 
   const doneLessons = useMemo(() => progress?.lessons ?? [], [progress])
   // 只认本期课时清单里的完成项：服务端多记的课时不会把「还剩」算成负数
@@ -67,12 +71,13 @@ function ClassPlan({ enrollment }: { enrollment: Enrollment }) {
 
   const markDone = useCallback(
     async (lessonSlug: string) => {
-      if (!token) return
+      // 直接读缓存挡住同一轮渲染内的连续点击，不只依赖按钮禁用后的下一帧。
+      if (!token || !markingKey || cache.get(markingKey)?.data != null) return
+      void putMarking(lessonSlug, { revalidate: false })
       const before: EnrollmentProgress = { enrollmentId: id, lessons: doneLessons }
       const after: EnrollmentProgress = { enrollmentId: id, lessons: [...doneLessons, lessonSlug] }
 
-      setMarking(lessonSlug)
-      setMarkError(null)
+      void putMarkError(null, { revalidate: false })
       // 先把课时移出待续清单：慢网下也要立刻看见反馈；失败再滚回服务端已知进度
       void putProgress(after, { revalidate: false })
       try {
@@ -81,12 +86,12 @@ function ClassPlan({ enrollment }: { enrollment: Enrollment }) {
         if (updated) void putProgress(updated, { revalidate: false })
       } catch (err) {
         void putProgress(before, { revalidate: false })
-        setMarkError(err instanceof ProgressError ? err.message : '进度没更新成功，请稍后再试')
+        void putMarkError(err instanceof ProgressError ? err.message : '进度没更新成功，请稍后再试', { revalidate: false })
       } finally {
-        setMarking(null)
+        void putMarking(null, { revalidate: false })
       }
     },
-    [token, id, doneLessons, putProgress],
+    [token, id, doneLessons, putProgress, cache, markingKey, putMarking, putMarkError],
   )
 
   return (
@@ -139,7 +144,7 @@ function ClassPlan({ enrollment }: { enrollment: Enrollment }) {
                 <button
                   type="button"
                   className="learningLessonButton"
-                  disabled={marking === lesson.name}
+                  disabled={marking !== null}
                   onClick={() => void markDone(lesson.name)}
                 >
                   {marking === lesson.name ? '标记中…' : '标记学完'}
@@ -195,7 +200,7 @@ function Learning() {
         ) : (
           <ul className="learningCohortList">
             {enrollments.map((row) => (
-              <ClassPlan key={enrollmentIdOf(row)} enrollment={row} />
+              <ClassPlan key={`${token ?? ''}:${enrollmentIdOf(row)}`} enrollment={row} />
             ))}
           </ul>
         )}

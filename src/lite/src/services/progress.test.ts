@@ -12,6 +12,7 @@ function stubFetch(response: { ok: boolean; status?: number; json?: () => Promis
 }
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -53,6 +54,23 @@ describe('课时进度服务', () => {
     stubFetch({ ok: true, status: 204, json: () => Promise.reject(new Error('no body')) })
 
     await expect(markLesson('jwt-1', 'enr-1', 'code-01-first', 'undo')).resolves.toBeNull()
+  })
+
+  it('标记请求超时会终止等待并提示刷新确认，不让同班写入一直锁住', async () => {
+    vi.useFakeTimers()
+    let signal: AbortSignal | undefined
+    vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => new Promise((_resolve, reject) => {
+      signal = init?.signal ?? undefined
+      signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
+    })))
+    const result = markLesson('jwt-1', 'enr-1', 'code-01-first', 'done').catch((error: unknown) => error)
+
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(signal?.aborted).toBe(true)
+    const error = await result
+    expect(error).toBeInstanceOf(ProgressError)
+    expect((error as ProgressError).message).toMatch(/超时.*刷新/)
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   it('401 提示重新登录、404 提示报名没了、503 提示唤醒', async () => {

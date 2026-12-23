@@ -88,15 +88,27 @@ export async function markLesson(
   lessonSlug: string,
   status: LessonProgressStatus,
 ): Promise<EnrollmentProgress | null> {
-  const body = (await request(`/enrollments/${encodeURIComponent(enrollmentId)}/progress`, token, {
-    method: 'POST',
-    body: JSON.stringify({ lessonSlug, status }),
-  })) as { enrollmentId?: unknown; lessons?: unknown }
-  if (!Array.isArray(body.lessons)) {
-    return null
-  }
-  return {
-    enrollmentId: typeof body.enrollmentId === 'string' ? body.enrollmentId : enrollmentId,
-    lessons: body.lessons.map(String),
+  // 同班标记串行期间必须有退出路径；超时不代表服务端一定未写入，提示刷新确认。
+  const controller = new AbortController()
+  const timeout = window.setTimeout(() => controller.abort(), 20_000)
+  try {
+    const body = (await request(`/enrollments/${encodeURIComponent(enrollmentId)}/progress`, token, {
+      method: 'POST',
+      body: JSON.stringify({ lessonSlug, status }),
+      signal: controller.signal,
+    })) as { enrollmentId?: unknown; lessons?: unknown }
+    if (controller.signal.aborted) throw new ProgressError('进度更新超时，请刷新确认后再试')
+    if (!Array.isArray(body.lessons)) {
+      return null
+    }
+    return {
+      enrollmentId: typeof body.enrollmentId === 'string' ? body.enrollmentId : enrollmentId,
+      lessons: body.lessons.map(String),
+    }
+  } catch (error) {
+    if (controller.signal.aborted) throw new ProgressError('进度更新超时，请刷新确认后再试')
+    throw error
+  } finally {
+    window.clearTimeout(timeout)
   }
 }
